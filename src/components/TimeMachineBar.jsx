@@ -6,12 +6,17 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
+  Minus,
+  Plus,
 } from 'lucide-react';
 import {
   MIN_YEAR,
   MAX_YEAR,
+  WINDOW_SPAN,
+  WINDOW_SPAN_OPTIONS,
   ERA_PRESETS,
   clampYear,
+  clampWindowSpan,
   getEventWindow,
 } from '../utils/constants.js';
 import '../styles/controls.css';
@@ -80,14 +85,39 @@ function toTimelinePercent(year) {
 export default function TimeMachineBar({
   selectedYear,
   onYearChange,
+  windowSpan = WINDOW_SPAN,
+  onWindowSpanChange,
   isPlaying,
   onTogglePlay,
   windowEventsCount,
 }) {
   const safeYear = clampYear(selectedYear);
-  const { startYear, endYear } = getEventWindow(safeYear);
+  const safeSpan = clampWindowSpan(windowSpan);
+  const { startYear, endYear } = getEventWindow(safeYear, safeSpan);
   const [isEditingYear, setIsEditingYear] = useState(false);
   const [draftYear, setDraftYear] = useState(String(safeYear));
+
+  const stepWindowSpan = (direction) => {
+    if (!onWindowSpanChange) return;
+    if (direction < 0) {
+      for (let i = WINDOW_SPAN_OPTIONS.length - 1; i >= 0; i -= 1) {
+        if (WINDOW_SPAN_OPTIONS[i] < safeSpan) {
+          onWindowSpanChange(WINDOW_SPAN_OPTIONS[i]);
+          return;
+        }
+      }
+    } else {
+      for (let i = 0; i < WINDOW_SPAN_OPTIONS.length; i += 1) {
+        if (WINDOW_SPAN_OPTIONS[i] > safeSpan) {
+          onWindowSpanChange(WINDOW_SPAN_OPTIONS[i]);
+          return;
+        }
+      }
+    }
+  };
+
+  const canDecreaseSpan = safeSpan > WINDOW_SPAN_OPTIONS[0];
+  const canIncreaseSpan = safeSpan < WINDOW_SPAN_OPTIONS[WINDOW_SPAN_OPTIONS.length - 1];
 
   const displayedYearValue = isEditingYear ? draftYear : String(safeYear);
 
@@ -278,10 +308,67 @@ export default function TimeMachineBar({
           </div>
 
           <div className="time-machine__window-callout" aria-live="polite">
-            <span className="time-machine__window-callout-inner">
-              ACTIVE WINDOW: <strong>{startYear} AD – {endYear} AD</strong> •{' '}
-              <strong>{windowEventsCount}</strong> EVENTS
-            </span>
+            <div className="time-machine__window-callout-inner">
+              <span className="time-machine__window-summary">
+                WINDOW: <strong>{startYear}–{endYear} AD</strong> •{' '}
+                <strong>{windowEventsCount}</strong> EVENTS
+              </span>
+
+              {onWindowSpanChange && (
+                <div
+                  className="time-machine__span-controls"
+                  role="group"
+                  aria-label="Adjust active event window span"
+                >
+                  <button
+                    type="button"
+                    id="window-span-decrease"
+                    className="time-machine__span-btn"
+                    onClick={() => stepWindowSpan(-1)}
+                    disabled={!canDecreaseSpan}
+                    title="Decrease active event window"
+                    aria-label="Decrease active event window"
+                  >
+                    <Minus size={11} strokeWidth={3} aria-hidden="true" />
+                  </button>
+
+                  <select
+                    id="window-span-select"
+                    className="time-machine__span-select"
+                    value={WINDOW_SPAN_OPTIONS.includes(safeSpan) ? safeSpan : 'custom'}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      if (Number.isFinite(val)) {
+                        onWindowSpanChange(val);
+                      }
+                    }}
+                    aria-label="Active event window span in years"
+                    title="Choose event window span"
+                  >
+                    {!WINDOW_SPAN_OPTIONS.includes(safeSpan) && (
+                      <option value="custom">{safeSpan}y</option>
+                    )}
+                    {WINDOW_SPAN_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}y
+                      </option>
+                    ))}
+                  </select>
+
+                  <button
+                    type="button"
+                    id="window-span-increase"
+                    className="time-machine__span-btn"
+                    onClick={() => stepWindowSpan(1)}
+                    disabled={!canIncreaseSpan}
+                    title="Increase active event window"
+                    aria-label="Increase active event window"
+                  >
+                    <Plus size={11} strokeWidth={3} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 

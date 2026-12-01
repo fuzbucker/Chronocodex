@@ -6,6 +6,9 @@
 export const MIN_YEAR = 1;
 export const MAX_YEAR = 2026;
 export const WINDOW_SPAN = 100;
+export const MIN_WINDOW_SPAN = 1;
+export const MAX_WINDOW_SPAN = 1000;
+export const WINDOW_SPAN_OPTIONS = [1, 5, 10, 25, 50, 100, 200, 500, 1000];
 
 /**
  * 8 Cel-Shaded Empire Polygon Palette (indexed 0..7 matching GeoJSON colorIndex)
@@ -148,13 +151,28 @@ export function clampYear(y) {
 }
 
 /**
- * Compute the 100-year leading event window for a selected year.
+ * Clamp a custom event window span to an integer within [MIN_WINDOW_SPAN, MAX_WINDOW_SPAN].
+ * @param {number|string} span
+ * @returns {number}
+ */
+export function clampWindowSpan(span) {
+  const parsed = typeof span === 'number' ? span : Number(span);
+  if (!Number.isFinite(parsed)) {
+    return WINDOW_SPAN;
+  }
+  return Math.min(MAX_WINDOW_SPAN, Math.max(MIN_WINDOW_SPAN, Math.round(parsed)));
+}
+
+/**
+ * Compute the leading event window for a selected year and configurable span.
  * @param {number} selectedYear
+ * @param {number} [windowSpan=WINDOW_SPAN]
  * @returns {{ startYear: number, endYear: number }}
  */
-export function getEventWindow(selectedYear) {
+export function getEventWindow(selectedYear, windowSpan = WINDOW_SPAN) {
   const endYear = clampYear(selectedYear);
-  const startYear = Math.max(MIN_YEAR, endYear - WINDOW_SPAN);
+  const span = clampWindowSpan(windowSpan);
+  const startYear = Math.max(MIN_YEAR, endYear - span);
   return { startYear, endYear };
 }
 
@@ -218,13 +236,14 @@ export function filterEventsForWindow(
   events,
   selectedYear,
   activeCategoriesSet,
-  searchQuery = ''
+  searchQuery = '',
+  windowSpan = WINDOW_SPAN
 ) {
   if (!Array.isArray(events) || events.length === 0) {
     return [];
   }
 
-  const { startYear, endYear } = getEventWindow(selectedYear);
+  const { startYear, endYear } = getEventWindow(selectedYear, windowSpan);
 
   const categoryFilter =
     activeCategoriesSet instanceof Set

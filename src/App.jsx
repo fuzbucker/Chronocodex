@@ -8,6 +8,8 @@ import {
   CATEGORIES,
   CATEGORY_MAP,
   MAX_YEAR,
+  WINDOW_SPAN,
+  clampWindowSpan,
   clampYear,
   filterEventsForWindow,
   formatYearAD,
@@ -28,8 +30,19 @@ function getInitialYearFromUrl() {
   return 1492;
 }
 
+function getInitialWindowSpanFromUrl() {
+  if (typeof window === 'undefined') return WINDOW_SPAN;
+  const params = new URLSearchParams(window.location.search);
+  const raw = params.get('window');
+  if (raw !== null && raw.trim() !== '') {
+    return clampWindowSpan(raw);
+  }
+  return WINDOW_SPAN;
+}
+
 export default function App() {
   const [selectedYear, setSelectedYear] = useState(getInitialYearFromUrl);
+  const [windowSpan, setWindowSpan] = useState(getInitialWindowSpanFromUrl);
   const [snapshots, setSnapshots] = useState([]);
   const [allEvents, setAllEvents] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -89,13 +102,18 @@ export default function App() {
     };
   }, []);
 
-  // Sync selectedYear cleanly into URL query parameter without polluting history stack
+  // Sync selectedYear & windowSpan cleanly into URL query parameters without polluting history stack
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const url = new URL(window.location.href);
     url.searchParams.set('year', String(selectedYear));
+    if (windowSpan === WINDOW_SPAN) {
+      url.searchParams.delete('window');
+    } else {
+      url.searchParams.set('window', String(windowSpan));
+    }
     window.history.replaceState(null, '', url.toString());
-  }, [selectedYear]);
+  }, [selectedYear, windowSpan]);
 
   // Keyboard shortcut: press 'X' (outside text inputs) to toggle Modern X-Ray overlay
   useEffect(() => {
@@ -136,6 +154,10 @@ export default function App() {
     setSelectedYear(clampYear(nextYear));
   }, []);
 
+  const handleWindowSpanChange = useCallback((nextSpan) => {
+    setWindowSpan(clampWindowSpan(nextSpan));
+  }, []);
+
   const handleTogglePlay = useCallback(() => {
     setIsPlaying((prev) => !prev);
   }, []);
@@ -164,10 +186,10 @@ export default function App() {
     [snapshots, selectedYear]
   );
 
-  // All events strictly within [max(1, selectedYear - 100), selectedYear] (before category/search filters)
+  // All events strictly within [max(1, selectedYear - windowSpan), selectedYear] (before category/search filters)
   const rawWindowEvents = useMemo(
-    () => filterEventsForWindow(allEvents, selectedYear, null, ''),
-    [allEvents, selectedYear]
+    () => filterEventsForWindow(allEvents, selectedYear, null, '', windowSpan),
+    [allEvents, selectedYear, windowSpan]
   );
 
   // Events visible on map after category + search filtering
@@ -177,9 +199,10 @@ export default function App() {
         allEvents,
         selectedYear,
         selectedCategories,
-        searchQuery
+        searchQuery,
+        windowSpan
       ),
-    [allEvents, selectedYear, selectedCategories, searchQuery]
+    [allEvents, selectedYear, selectedCategories, searchQuery, windowSpan]
   );
 
   const handleSelectEvent = useCallback((evt) => {
@@ -252,7 +275,7 @@ export default function App() {
     return candidates.slice(0, 4);
   }, [selectedEvent, rawWindowEvents]);
 
-  const { startYear, endYear } = getEventWindow(selectedYear);
+  const { startYear, endYear } = getEventWindow(selectedYear, windowSpan);
 
   const sortedLedgerEvents = useMemo(() => {
     return [...visibleEvents].sort(
@@ -329,14 +352,14 @@ export default function App() {
       />
 
       {isLedgerOpen && !selectedEvent && (
-        <aside className="chronicle-ledger-panel" aria-label="100-Year Window Event Ledger">
+        <aside className="chronicle-ledger-panel" aria-label={`${windowSpan}-Year Window Event Ledger`}>
           <div className="ledger-header">
             <div>
               <div className="ledger-header-title">
                 CHRONICLE: {startYear} AD – {endYear} AD
               </div>
               <div className="ledger-header-sub">
-                {visibleEvents.length} recorded events leading up to {formatYearAD(selectedYear)}
+                {visibleEvents.length} recorded events ({windowSpan}-year window leading up to {formatYearAD(selectedYear)})
               </div>
             </div>
             <button
@@ -389,6 +412,8 @@ export default function App() {
       <TimeMachineBar
         selectedYear={selectedYear}
         onYearChange={handleYearChange}
+        windowSpan={windowSpan}
+        onWindowSpanChange={handleWindowSpanChange}
         isPlaying={isPlaying}
         onTogglePlay={handleTogglePlay}
         windowEventsCount={rawWindowEvents.length}
