@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollText, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import MapCanvas from './components/MapCanvas.jsx';
 import TopHud from './components/TopHud.jsx';
 import TimeMachineBar from './components/TimeMachineBar.jsx';
@@ -292,6 +292,11 @@ export default function App() {
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         onSurpriseMe={handleSurpriseMe}
+        isLedgerOpen={!selectedEvent && isLedgerOpen}
+        onToggleLedger={() => {
+          setSelectedEvent(null);
+          setIsLedgerOpen((prev) => !prev);
+        }}
       />
 
       <MapCanvas
@@ -302,22 +307,6 @@ export default function App() {
         onSelectEvent={handleSelectEvent}
         flyToTarget={flyToTarget}
       />
-
-      {/* Floating 100-Year Chronicle Index Popover & Button */}
-      {!selectedEvent && (
-        <button
-          type="button"
-          id="chronicle-ledger-toggle"
-          className="ledger-toggle-btn"
-          onClick={() => setIsLedgerOpen((prev) => !prev)}
-          aria-expanded={isLedgerOpen}
-          title="Browse chronological list of events in the current 100-year window"
-        >
-          <ScrollText size={18} strokeWidth={2.4} />
-          <span>ERA LEDGER</span>
-          <span className="ledger-toggle-count">{visibleEvents.length}</span>
-        </button>
-      )}
 
       {isLedgerOpen && !selectedEvent && (
         <aside className="chronicle-ledger-panel" aria-label="100-Year Window Event Ledger">

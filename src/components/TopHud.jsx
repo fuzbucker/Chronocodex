@@ -10,6 +10,7 @@ import {
   X,
   Zap,
   Filter,
+  ScrollText,
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
@@ -65,6 +66,8 @@ export default function TopHud({
   searchQuery,
   onSearchChange,
   onSurpriseMe,
+  isLedgerOpen,
+  onToggleLedger,
 }) {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
@@ -114,25 +117,42 @@ export default function TopHud({
         </div>
       </div>
 
-      {/* Center: Category Filter Chips (Collapsible on Mobile) */}
+      {/* Center: Category Filter Chips + Mobile Era Ledger Button */}
       <div className="top-hud__filters-wrap">
-        <button
-          type="button"
-          className="comic-btn comic-btn-sm top-hud__mobile-filter-toggle"
-          onClick={() => setMobileFiltersOpen((prev) => !prev)}
-          aria-expanded={mobileFiltersOpen}
-          aria-controls="chronocodex-category-filters"
-        >
-          <Filter size={13} aria-hidden="true" />
-          <span>
-            Filters ({activeCount}/{CATEGORIES.length})
-          </span>
-          {mobileFiltersOpen ? (
-            <ChevronUp size={13} aria-hidden="true" />
-          ) : (
-            <ChevronDown size={13} aria-hidden="true" />
+        <div className="top-hud__mobile-bar">
+          <button
+            type="button"
+            className="comic-btn comic-btn-sm top-hud__mobile-filter-toggle"
+            onClick={() => setMobileFiltersOpen((prev) => !prev)}
+            aria-expanded={mobileFiltersOpen}
+            aria-controls="chronocodex-category-filters"
+          >
+            <Filter size={13} aria-hidden="true" />
+            <span>
+              Filters ({activeCount}/{CATEGORIES.length})
+            </span>
+            {mobileFiltersOpen ? (
+              <ChevronUp size={13} aria-hidden="true" />
+            ) : (
+              <ChevronDown size={13} aria-hidden="true" />
+            )}
+          </button>
+
+          {onToggleLedger && (
+            <button
+              type="button"
+              id="chronicle-ledger-toggle-mobile"
+              className={`comic-btn comic-btn-sm top-hud__ledger-btn ${isLedgerOpen ? 'is-open' : ''}`}
+              onClick={onToggleLedger}
+              aria-expanded={Boolean(isLedgerOpen)}
+              title="Browse chronological list of events in the current 100-year window"
+            >
+              <ScrollText size={13} strokeWidth={2.4} aria-hidden="true" />
+              <span>ERA LEDGER</span>
+              <span className="top-hud__ledger-count">{visibleEventsCount}</span>
+            </button>
           )}
-        </button>
+        </div>
 
         <nav
           id="chronocodex-category-filters"
@@ -173,7 +193,7 @@ export default function TopHud({
         </nav>
       </div>
 
-      {/* Right: Search & Time Roulette */}
+      {/* Right: Search, Desktop Era Ledger & Time Roulette */}
       <div className="top-hud__actions">
         <div className="top-hud__search-box">
           <Search
@@ -203,6 +223,21 @@ export default function TopHud({
             </button>
           )}
         </div>
+
+        {onToggleLedger && (
+          <button
+            type="button"
+            id="chronicle-ledger-toggle"
+            className={`comic-btn top-hud__ledger-btn top-hud__ledger-desktop ${isLedgerOpen ? 'is-open' : ''}`}
+            onClick={onToggleLedger}
+            aria-expanded={Boolean(isLedgerOpen)}
+            title="Browse chronological list of events in the current 100-year window"
+          >
+            <ScrollText size={15} strokeWidth={2.4} aria-hidden="true" />
+            <span>ERA LEDGER</span>
+            <span className="top-hud__ledger-count">{visibleEventsCount}</span>
+          </button>
+        )}
 
         <button
           type="button"

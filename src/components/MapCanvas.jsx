@@ -686,11 +686,24 @@ export default function MapCanvas({
       map.getCanvas().style.cursor = '';
     };
 
+    const handleMapClick = (e) => {
+      if (!map.getLayer('polities-fill')) {
+        return;
+      }
+      const hits = map.queryRenderedFeatures(e.point, { layers: ['polities-fill'] });
+      if (hits && hits.length > 0) {
+        handlePolityMouseMove({ features: hits });
+      } else {
+        handlePolityMouseLeave();
+      }
+    };
+
     map.on('load', handleLoad);
     map.on('zoomend', handleZoomMove);
     map.on('moveend', handleZoomMove);
     map.on('mousemove', 'polities-fill', handlePolityMouseMove);
     map.on('mouseleave', 'polities-fill', handlePolityMouseLeave);
+    map.on('click', handleMapClick);
 
     mapRef.current = map;
 
@@ -700,6 +713,7 @@ export default function MapCanvas({
       map.off('moveend', handleZoomMove);
       map.off('mousemove', 'polities-fill', handlePolityMouseMove);
       map.off('mouseleave', 'polities-fill', handlePolityMouseLeave);
+      map.off('click', handleMapClick);
 
       for (const entry of markersRef.current) {
         entry.root.unmount();
