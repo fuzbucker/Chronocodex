@@ -1,0 +1,256 @@
+{
+  "snapshots": [
+    {
+      "year": 1,
+      "file": "/data/borders/world_1.geojson",
+      "labelsFile": "/data/borders/labels_1.geojson",
+      "era": "Classical Antiquity",
+      "label": "1 AD — Roman, Parthian & Han Era"
+    },
+    {
+      "year": 100,
+      "file": "/data/borders/world_100.geojson",
+      "labelsFile": "/data/borders/labels_100.geojson",
+      "era": "Classical Antiquity",
+      "label": "100 AD — Pax Romana & Kushan Empire"
+    },
+    {
+      "year": 200,
+      "file": "/data/borders/world_200.geojson",
+      "labelsFile": "/data/borders/labels_200.geojson",
+      "era": "Classical Antiquity",
+      "label": "200 AD — Severan Rome & Late Han"
+    },
+    {
+      "year": 300,
+      "file": "/data/borders/world_300.geojson",
+      "labelsFile": "/data/borders/labels_300.geojson",
+      "era": "Late Antiquity",
+      "label": "300 AD — Tetrarchy & Sassanid Persia"
+    },
+    {
+      "year": 400,
+      "file": "/data/borders/world_400.geojson",
+      "labelsFile": "/data/borders/labels_400.geojson",
+      "era": "Late Antiquity",
+      "label": "400 AD — Divided Rome & Gupta Golden Age"
+    },
+    {
+      "year": 500,
+      "file": "/data/borders/world_500.geojson",
+      "labelsFile": "/data/borders/labels_500.geojson",
+      "era": "Early Middle Ages",
+      "label": "500 AD — Byzantine East & Post-Roman West"
+    },
+    {
+      "year": 600,
+      "file": "/data/borders/world_600.geojson",
+      "labelsFile": "/data/borders/labels_600.geojson",
+      "era": "Early Middle Ages",
+      "label": "600 AD — Sui China & Sassanid Zenith"
+    },
+    {
+      "year": 700,
+      "file": "/data/borders/world_700.geojson",
+      "labelsFile": "/data/borders/labels_700.geojson",
+      "era": "Early Middle Ages",
+      "label": "700 AD — Umayyad Caliphate & Tang Dynasty"
+    },
+    {
+      "year": 800,
+      "file": "/data/borders/world_800.geojson",
+      "labelsFile": "/data/borders/labels_800.geojson",
+      "era": "Early Middle Ages",
+      "label": "800 AD — Carolingian & Abbasid Golden Age"
+    },
+    {
+      "year": 900,
+      "file": "/data/borders/world_900.geojson",
+      "labelsFile": "/data/borders/labels_900.geojson",
+      "era": "Early Middle Ages",
+      "label": "900 AD — Tang Twilight & Viking Expansion"
+    },
+    {
+      "year": 1000,
+      "file": "/data/borders/world_1000.geojson",
+      "labelsFile": "/data/borders/labels_1000.geojson",
+      "era": "High Middle Ages",
+      "label": "1000 AD — Song Dynasty & Fatimid Caliphate"
+    },
+    {
+      "year": 1100,
+      "file": "/data/borders/world_1100.geojson",
+      "labelsFile": "/data/borders/labels_1100.geojson",
+      "era": "High Middle Ages",
+      "label": "1100 AD — Seljuk Turks & First Crusade"
+    },
+    {
+      "year": 1200,
+      "file": "/data/borders/world_1200.geojson",
+      "labelsFile": "/data/borders/labels_1200.geojson",
+      "era": "High Middle Ages",
+      "label": "1200 AD — Ayyubids, Jin & Rise of Mongols"
+    },
+    {
+      "year": 1279,
+      "file": "/data/borders/world_1279.geojson",
+      "labelsFile": "/data/borders/labels_1279.geojson",
+      "era": "Late Middle Ages",
+      "label": "1279 AD — Mongol Empire at Peak Extent"
+    },
+    {
+      "year": 1300,
+      "file": "/data/borders/world_1300.geojson",
+      "labelsFile": "/data/borders/labels_1300.geojson",
+      "era": "Late Middle Ages",
+      "label": "1300 AD — Yuan China, Ilkhanate & Mali"
+    },
+    {
+      "year": 1400,
+      "file": "/data/borders/world_1400.geojson",
+      "labelsFile": "/data/borders/labels_1400.geojson",
+      "era": "Late Middle Ages",
+      "label": "1400 AD — Ming Dynasty & Timurid Conquests"
+    },
+    {
+      "year": 1492,
+      "file": "/data/borders/world_1492.geojson",
+      "labelsFile": "/data/borders/labels_1492.geojson",
+      "era": "Age of Discovery",
+      "label": "1492 AD — Voyages of Columbus & Ming Zenith"
+    },
+    {
+      "year": 1500,
+      "file": "/data/borders/world_1500.geojson",
+      "labelsFile": "/data/borders/labels_1500.geojson",
+      "era": "Renaissance",
+      "label": "1500 AD — Ottoman, Inca & High Renaissance"
+    },
+    {
+      "year": 1530,
+      "file": "/data/borders/world_1530.geojson",
+      "labelsFile": "/data/borders/labels_1530.geojson",
+      "era": "Renaissance",
+      "label": "1530 AD — Habsburg Empire & Mughal Dawn"
+    },
+    {
+      "year": 1600,
+      "file": "/data/borders/world_1600.geojson",
+      "labelsFile": "/data/borders/labels_1600.geojson",
+      "era": "Early Modern",
+      "label": "1600 AD — Tokugawa Dawn & Maritime Empires"
+    },
+    {
+      "year": 1650,
+      "file": "/data/borders/world_1650.geojson",
+      "labelsFile": "/data/borders/labels_1650.geojson",
+      "era": "Early Modern",
+      "label": "1650 AD — Qing Conquest & Westphalian Europe"
+    },
+    {
+      "year": 1700,
+      "file": "/data/borders/world_1700.geojson",
+      "labelsFile": "/data/borders/labels_1700.geojson",
+      "era": "Age of Enlightenment",
+      "label": "1700 AD — Grand Siècle & Mughal Zenith"
+    },
+    {
+      "year": 1715,
+      "file": "/data/borders/world_1715.geojson",
+      "labelsFile": "/data/borders/labels_1715.geojson",
+      "era": "Age of Enlightenment",
+      "label": "1715 AD — Post-Utrecht Balance of Power"
+    },
+    {
+      "year": 1783,
+      "file": "/data/borders/world_1783.geojson",
+      "labelsFile": "/data/borders/labels_1783.geojson",
+      "era": "Age of Revolutions",
+      "label": "1783 AD — American Independence & Qing Peak"
+    },
+    {
+      "year": 1800,
+      "file": "/data/borders/world_1800.geojson",
+      "labelsFile": "/data/borders/labels_1800.geojson",
+      "era": "Age of Revolutions",
+      "label": "1800 AD — Napoleonic Rise & Industrial Dawn"
+    },
+    {
+      "year": 1815,
+      "file": "/data/borders/world_1815.geojson",
+      "labelsFile": "/data/borders/labels_1815.geojson",
+      "era": "Industrial Era",
+      "label": "1815 AD — Congress of Vienna & British Raj"
+    },
+    {
+      "year": 1880,
+      "file": "/data/borders/world_1880.geojson",
+      "labelsFile": "/data/borders/labels_1880.geojson",
+      "era": "Imperial Era",
+      "label": "1880 AD — Scramble for Africa & Meiji Japan"
+    },
+    {
+      "year": 1900,
+      "file": "/data/borders/world_1900.geojson",
+      "labelsFile": "/data/borders/labels_1900.geojson",
+      "era": "Imperial Era",
+      "label": "1900 AD — Turn of the Century Great Powers"
+    },
+    {
+      "year": 1914,
+      "file": "/data/borders/world_1914.geojson",
+      "labelsFile": "/data/borders/labels_1914.geojson",
+      "era": "World Wars",
+      "label": "1914 AD — Eve of the Great War"
+    },
+    {
+      "year": 1920,
+      "file": "/data/borders/world_1920.geojson",
+      "labelsFile": "/data/borders/labels_1920.geojson",
+      "era": "Interwar Era",
+      "label": "1920 AD — Post-Versailles & League of Nations"
+    },
+    {
+      "year": 1938,
+      "file": "/data/borders/world_1938.geojson",
+      "labelsFile": "/data/borders/labels_1938.geojson",
+      "era": "World Wars",
+      "label": "1938 AD — Eve of World War II"
+    },
+    {
+      "year": 1945,
+      "file": "/data/borders/world_1945.geojson",
+      "labelsFile": "/data/borders/labels_1945.geojson",
+      "era": "Cold War Dawn",
+      "label": "1945 AD — United Nations & Post-War Order"
+    },
+    {
+      "year": 1960,
+      "file": "/data/borders/world_1960.geojson",
+      "labelsFile": "/data/borders/labels_1960.geojson",
+      "era": "Cold War & Decolonization",
+      "label": "1960 AD — Year of Africa & Bipolar World"
+    },
+    {
+      "year": 1994,
+      "file": "/data/borders/world_1994.geojson",
+      "labelsFile": "/data/borders/labels_1994.geojson",
+      "era": "Post-Cold War",
+      "label": "1994 AD — Post-Soviet & Digital Dawn"
+    },
+    {
+      "year": 2000,
+      "file": "/data/borders/world_2000.geojson",
+      "labelsFile": "/data/borders/labels_2000.geojson",
+      "era": "Contemporary Era",
+      "label": "2000 AD — Dawn of the 21st Century"
+    },
+    {
+      "year": 2010,
+      "file": "/data/borders/world_2010.geojson",
+      "labelsFile": "/data/borders/labels_2010.geojson",
+      "era": "Contemporary Era",
+      "label": "2010 AD — Modern Multipolar World"
+    }
+  ]
+}

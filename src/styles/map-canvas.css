@@ -1,0 +1,271 @@
+/* ==========================================================================
+   ChronoCodex Map Canvas Styles
+   Da Vinci Portolan Chart × Viewtiful Joe Cel-Shaded Interactive Atlas
+   Pure Vanilla CSS using tokens from src/styles/tokens.css
+   ========================================================================== */
+
+.codex-map-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-ocean);
+  z-index: var(--z-map);
+}
+
+.codex-map-viewport {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+.codex-map-viewport:active {
+  cursor: grabbing;
+}
+
+/* Override MapLibre default focus outline / marker z-index quirks */
+.codex-map-viewport .maplibregl-canvas {
+  outline: none;
+}
+
+.codex-map-viewport .maplibregl-marker {
+  will-change: transform;
+}
+
+/* ==========================================================================
+   Pin & Cluster Marker Wrappers + Hover Tooltips
+   ========================================================================== */
+
+.codex-pin-wrapper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.codex-pin-wrapper.is-selected {
+  z-index: 25;
+}
+
+.codex-pin-wrapper:hover {
+  z-index: 30;
+}
+
+.codex-pin-tooltip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  padding: 5px 10px;
+  background-color: var(--bg-parchment-light);
+  color: var(--ink-black);
+  border: var(--border-ink-sm);
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-comic-sm);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms ease, transform 120ms var(--ease-snap);
+  z-index: 40;
+}
+
+.codex-pin-tooltip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  background-color: var(--bg-parchment-light);
+  border-right: 2px solid var(--ink-black);
+  border-bottom: 2px solid var(--ink-black);
+  transform: translate(-50%, -4px) rotate(45deg);
+}
+
+.codex-pin-tooltip-year {
+  font-family: var(--font-codex);
+  color: var(--vfx-crimson);
+  margin-right: 4px;
+}
+
+.codex-pin-wrapper:hover .codex-pin-tooltip,
+.codex-pin-wrapper:focus-within .codex-pin-tooltip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.vfx-cluster-badge.is-has-selected {
+  box-shadow: 0 0 0 3px var(--vfx-crimson), 4px 4px 0px var(--ink-black);
+}
+
+/* ==========================================================================
+   Empire Hover Readout (Bottom-Left Da Vinci × Comic Badge)
+   ========================================================================== */
+
+.codex-empire-readout {
+  position: absolute;
+  left: var(--hud-inset);
+  bottom: calc(var(--timeline-height) + var(--hud-inset) + 4px);
+  z-index: var(--z-hud);
+  max-width: min(360px, calc(100vw - 100px));
+  padding: 8px 14px;
+  background-color: var(--bg-parchment-light);
+  background-image: radial-gradient(
+    var(--ink-black) 0.9px,
+    transparent 1px
+  );
+  background-size: 7px 7px;
+  border: var(--border-ink);
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-comic-sm);
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  animation: codexBadgeSlideIn 150ms var(--ease-snap) both;
+}
+
+@keyframes codexBadgeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.codex-empire-swatch {
+  flex-shrink: 0;
+  width: 14px;
+  height: 28px;
+  border: 2px solid var(--ink-black);
+  border-radius: 2px;
+  box-shadow: 1px 1px 0 var(--ink-black);
+}
+
+.codex-empire-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.codex-empire-eyebrow {
+  font-family: var(--font-marginalia);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-sepia);
+  line-height: 1;
+}
+
+.codex-empire-name {
+  font-family: var(--font-codex);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--ink-black);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.codex-empire-vassal {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   Custom Floating Comic Map Controls (Bottom-Right above TimeMachineBar)
+   ========================================================================== */
+
+.codex-map-controls {
+  position: absolute;
+  right: var(--hud-inset);
+  bottom: calc(var(--timeline-height) + var(--hud-inset) + 4px);
+  z-index: var(--z-hud);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.codex-map-ctrl-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  justify-content: center;
+}
+
+/* ==========================================================================
+   Subtle Snapshot Sync Indicator (Non-blocking)
+   ========================================================================== */
+
+.codex-map-loading-pill {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--timeline-height) + var(--hud-inset) + 6px);
+  transform: translateX(-50%);
+  z-index: var(--z-hud);
+  padding: 4px 12px;
+  background-color: var(--vfx-gold);
+  color: var(--ink-black);
+  border: var(--border-ink-sm);
+  border-radius: var(--radius-xs);
+  box-shadow: 2px 2px 0 var(--ink-black);
+  font-family: var(--font-codex);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   Responsive Adjustments
+   ========================================================================== */
+
+@media (max-width: 768px) {
+  .codex-empire-readout {
+    left: var(--hud-inset);
+    bottom: calc(var(--timeline-height) + var(--hud-inset) + 2px);
+    padding: 6px 10px;
+    max-width: calc(100vw - 80px);
+  }
+
+  .codex-map-controls {
+    right: var(--hud-inset);
+    bottom: calc(var(--timeline-height) + var(--hud-inset) + 2px);
+    gap: 5px;
+  }
+
+  .codex-map-ctrl-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .codex-pin-tooltip {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .codex-empire-readout {
+    animation: none;
+  }
+}

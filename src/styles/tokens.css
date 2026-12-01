@@ -1,0 +1,129 @@
+/* ==========================================================================
+   ChronoCodex Design Tokens
+   Leonardo da Vinci's Renaissance Sketchbook × Viewtiful Joe Cel-Shaded Comic
+   ========================================================================== */
+
+:root {
+  /* --- Parchment & Ink Core Palette (SCHEMA.md Contract) --- */
+  --bg-parchment: #EFE1C6;
+  --bg-parchment-light: #F8F0DF;
+  --bg-parchment-deep: #DEC79B;
+  --bg-ocean: #E3D0AE;
+  --ink-black: #14110F;
+  --ink-sepia: #4A3728;
+  --ink-muted: #6B5340;
+
+  /* --- Brass & Sketchbook Marginalia Accents --- */
+  --brass-gold: #C8922A;
+  --brass-dark: #8C6118;
+  --vellum-edge: #C9AF82;
+  --vellum-shadow: rgba(74, 55, 40, 0.22);
+
+  /* --- Viewtiful Comic VFX Accents --- */
+  --vfx-crimson: #D92B2B;
+  --vfx-gold: #F2A900;
+  --vfx-cobalt: #1B6CA8;
+  --vfx-emerald: #1E824C;
+  --vfx-orange: #D95D1E;
+  --vfx-ochre: #8C2D19;
+
+  /* --- Event Category Palette (Exact SCHEMA.md IDs) --- */
+  --cat-conflict: #D92B2B;
+  --cat-politics: #E59A10;
+  --cat-science: #1B6CA8;
+  --cat-culture: #1E824C;
+  --cat-exploration: #D95D1E;
+  --cat-disaster: #8C2D19;
+
+  --cat-conflict-soft: #FBE4E4;
+  --cat-politics-soft: #FDF1D6;
+  --cat-science-soft: #E1EFFA;
+  --cat-culture-soft: #E1F3E9;
+  --cat-exploration-soft: #FCEADE;
+  --cat-disaster-soft: #F5E3DF;
+
+  /* --- 8 Cel-Shaded Empire Polygon Palette --- */
+  --empire-0: #E05347;
+  --empire-1: #E8B130;
+  --empire-2: #3B82B6;
+  --empire-3: #439A67;
+  --empire-4: #D9793B;
+  --empire-5: #5B9AA0;
+  --empire-6: #C95B7A;
+  --empire-7: #9A8C46;
+
+  /* --- Ink Borders & Hard Comic Offset Shadows --- */
+  --border-ink-sm: 2px solid #14110F;
+  --border-ink: 3px solid #14110F;
+  --border-ink-lg: 4px solid #14110F;
+  --shadow-comic-sm: 3px 3px 0px #14110F;
+  --shadow-comic: 5px 5px 0px #14110F;
+  --shadow-comic-lg: 8px 8px 0px #14110F;
+  --shadow-comic-pressed: 2px 2px 0px #14110F;
+
+  /* --- Typography Families --- */
+  --font-comic: 'Bangers', cursive;
+  --font-codex: 'Cinzel', serif;
+  --font-marginalia: 'IM Fell English', serif;
+  --font-ui: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-reading: 'Crimson Pro', Georgia, serif;
+
+  /* --- Typography Scale --- */
+  --text-xs: 0.72rem;
+  --text-sm: 0.84rem;
+  --text-base: 0.95rem;
+  --text-md: 1.08rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.55rem;
+  --text-2xl: 2rem;
+  --text-3xl: 2.5rem;
+  --text-hero: clamp(1.9rem, 3vw, 2.75rem);
+
+  /* --- Z-Index Layering Architecture --- */
+  --z-map: 1;
+  --z-vignette: 10;
+  --z-hud: 20;
+  --z-timeline: 30;
+  --z-drawer: 40;
+  --z-modal: 50;
+
+  /* --- Spacing & Radii --- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-none: 0px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-pill: 999px;
+
+  /* --- Responsive Layout Dimensions --- */
+  --hud-inset: 16px;
+  --drawer-width: 440px;
+  --timeline-height: 112px;
+
+  /* --- Motion Curves --- */
+  --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --hud-inset: 12px;
+    --drawer-width: 390px;
+    --timeline-height: 108px;
+  }
+}
+
+@media (max-width: 768px) {
+  :root {
+    --hud-inset: 10px;
+    --drawer-width: 100vw;
+    --timeline-height: 118px;
+  }
+}

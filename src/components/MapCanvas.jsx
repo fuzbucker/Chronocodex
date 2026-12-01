@@ -1,0 +1,976 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import * as maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import {
+  Compass,
+  Crown,
+  Flame,
+  FlaskConical,
+  Minus,
+  Palette,
+  Plus,
+  RotateCcw,
+  Swords,
+} from 'lucide-react';
+import { CATEGORY_MAP, EMPIRE_PALETTE, formatYearAD, resolveAssetUrl } from '../utils/constants';
+import '../styles/map-canvas.css';
+
+// Module-level caches for instant (<5ms) era switching with zero flicker
+const borderGeoCache = new Map();
+const labelGeoCache = new Map();
+
+const INITIAL_VIEW = {
+  center: [18, 24],
+  zoom: 1.85,
+};
+
+const EMPTY_FC = {
+  type: 'FeatureCollection',
+  features: [],
+};
+
+const CATEGORY_ICON_MAP = {
+  conflict: Swords,
+  politics: Crown,
+  science: FlaskConical,
+  culture: Palette,
+  exploration: Compass,
+  disaster: Flame,
+};
+
+/**
+ * Build procedural Da Vinci portolan graticules (20° grid + major parallels/meridian)
+ * and two 16-ray rhumb-line compass networks over the Atlantic and Pacific oceans.
+ */
+function buildCartographicOverlayGeoJSON() {
+  const features = [];
+
+  // Longitude meridians every 20°
+  for (let lon = -180; lon <= 180; lon += 20) {
+    const coords = [];
+    for (let lat = -82; lat <= 82; lat += 4) {
+      coords.push([lon, lat]);
+    }
+    features.push({
+      type: 'Feature',
+      properties: { kind: lon === 0 ? 'major' : 'grid' },
+      geometry: { type: 'LineString', coordinates: coords },
+    });
+  }
+
+  // Latitude parallels every 20°
+  for (let lat = -80; lat <= 80; lat += 20) {
+    const coords = [];
+    for (let lon = -180; lon <= 180; lon += 5) {
+      coords.push([lon, lat]);
+    }
+    features.push({
+      type: 'Feature',
+      properties: { kind: lat === 0 ? 'major' : 'grid' },
+      geometry: { type: 'LineString', coordinates: coords },
+    });
+  }
+
+  // Tropics of Cancer & Capricorn + Arctic/Antarctic circles
+  for (const lat of [23.436, -23.436, 66.56, -66.56]) {
+    const coords = [];
+    for (let lon = -180; lon <= 180; lon += 5) {
+      coords.push([lon, lat]);
+    }
+    features.push({
+      type: 'Feature',
+      properties: { kind: 'tropic' },
+      geometry: { type: 'LineString', coordinates: coords },
+    });
+  }
+
+  // Two 16-ray Renaissance portolan rhumb-line compass roses
+  const compassCenters = [
+    { lng: -32, lat: 18, radiusDeg: 72 },
+    { lng: -145, lat: 5, radiusDeg: 78 },
+  ];
+
+  for (const rose of compassCenters) {
+    for (let i = 0; i < 16; i += 1) {
+      const angle = (i * Math.PI) / 8;
+      const dx = Math.cos(angle);
+      const dy = Math.sin(angle);
+      const steps = 18;
+      const coords = [];
+      for (let s = 0; s <= steps; s += 1) {
+        const dist = (rose.radiusDeg * s) / steps;
+        const pLng = rose.lng + dx * dist;
+        const pLat = Math.max(-82, Math.min(82, rose.lat + dy * dist * 0.72));
+        coords.push([Number(pLng.toFixed(2)), Number(pLat.toFixed(2))]);
+      }
+      features.push({
+        type: 'Feature',
+        properties: { kind: i % 4 === 0 ? 'rhumb-cardinal' : 'rhumb' },
+        geometry: { type: 'LineString', coordinates: coords },
+      });
+    }
+  }
+
+  return {
+    type: 'FeatureCollection',
+    features,
+  };
+}
+
+/**
+ * Fetch and cache a JSON GeoJSON asset in the provided module-level Map.
+ */
+async function fetchCachedGeoJSON(url, cacheMap) {
+  if (!url) {
+    return EMPTY_FC;
+  }
+  const resolvedUrl = resolveAssetUrl(url);
+  if (cacheMap.has(resolvedUrl)) {
+    return cacheMap.get(resolvedUrl);
+  }
+  const resp = await fetch(resolvedUrl);
+  if (!resp.ok) {
+    throw new Error(`Failed to fetch ${resolvedUrl}: HTTP ${resp.status}`);
+  }
+  const json = await resp.json();
+  cacheMap.set(resolvedUrl, json);
+  return json;
+}
+
+/**
+ * Create the blank Da Vinci vellum base style with MapLibre verified glyphs.
+ */
+function createParchmentBaseStyle() {
+  return {
+    version: 8,
+    glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
+    sources: {},
+    layers: [
+      {
+        id: 'ocean-vellum-bg',
+        type: 'background',
+        paint: {
+          'background-color': '#E3D0AE',
+        },
+      },
+    ],
+  };
+}
+
+/**
+ * Cluster events spatially when zoom < 5.5, and spiral-offset overlapping
+ * coordinates when zoom >= 5.5 so every historical pin remains clickable.
+ */
+function computePinClusters(events, zoom, selectedEventId) {
+  if (!Array.isArray(events) || events.length === 0) {
+    return [];
+  }
+
+  const validEvents = events.filter(
+    (evt) =>
+      evt &&
+      typeof evt.lat === 'number' &&
+      typeof evt.lng === 'number' &&
+      Number.isFinite(evt.lat) &&
+      Number.isFinite(evt.lng)
+  );
+
+  // High-zoom mode: show every individual pin, spiraling identical coordinates
+  if (zoom >= 5.5) {
+    const coordGroups = new Map();
+    for (const evt of validEvents) {
+      const key = `${evt.lat.toFixed(2)}:${evt.lng.toFixed(2)}`;
+      const list = coordGroups.get(key);
+      if (list) {
+        list.push(evt);
+      } else {
+        coordGroups.set(key, [evt]);
+      }
+    }
+
+    const items = [];
+    const spiralRadius = Math.max(0.035, 0.28 / Math.pow(2, zoom - 5.5));
+
+    for (const group of coordGroups.values()) {
+      if (group.length === 1) {
+        const evt = group[0];
+        items.push({
+          type: 'pin',
+          id: evt.id,
+          lat: evt.lat,
+          lng: evt.lng,
+          event: evt,
+        });
+      } else {
+        const sorted = [...group].sort(
+          (a, b) => (b.significance || 5) - (a.significance || 5)
+        );
+        sorted.forEach((evt, idx) => {
+          const angle = (2 * Math.PI * idx) / sorted.length;
+          const ringMult = 1 + Math.floor(idx / 8) * 0.65;
+          const offsetLat = evt.lat + Math.sin(angle) * spiralRadius * ringMult * 0.78;
+          const offsetLng = evt.lng + Math.cos(angle) * spiralRadius * ringMult;
+          items.push({
+            type: 'pin',
+            id: evt.id,
+            lat: Math.max(-85, Math.min(85, offsetLat)),
+            lng: offsetLng,
+            event: evt,
+          });
+        });
+      }
+    }
+    return items;
+  }
+
+  // Low/Mid-zoom spatial grid clustering
+  const cellDeg = 28 / Math.pow(2, zoom);
+  const cells = new Map();
+
+  for (const evt of validEvents) {
+    const cellX = Math.floor((evt.lng + 180) / cellDeg);
+    const cellY = Math.floor((evt.lat + 90) / cellDeg);
+    const key = `${cellX}:${cellY}`;
+    const bucket = cells.get(key);
+    if (bucket) {
+      bucket.push(evt);
+    } else {
+      cells.set(key, [evt]);
+    }
+  }
+
+  const items = [];
+  for (const [key, bucket] of cells.entries()) {
+    if (bucket.length === 1) {
+      const evt = bucket[0];
+      items.push({
+        type: 'pin',
+        id: evt.id,
+        lat: evt.lat,
+        lng: evt.lng,
+        event: evt,
+      });
+      continue;
+    }
+
+    const selectedInBucket = selectedEventId
+      ? bucket.find((evt) => evt.id === selectedEventId)
+      : null;
+
+    const remaining = selectedInBucket
+      ? bucket.filter((evt) => evt.id !== selectedEventId)
+      : bucket;
+
+    if (selectedInBucket) {
+      items.push({
+        type: 'pin',
+        id: selectedInBucket.id,
+        lat: selectedInBucket.lat,
+        lng: selectedInBucket.lng,
+        event: selectedInBucket,
+      });
+    }
+
+    if (remaining.length === 1) {
+      const only = remaining[0];
+      const nudge = selectedInBucket ? cellDeg * 0.18 : 0;
+      items.push({
+        type: 'pin',
+        id: only.id,
+        lat: only.lat + nudge,
+        lng: only.lng + nudge,
+        event: only,
+      });
+    } else if (remaining.length > 1) {
+      let sumLat = 0;
+      let sumLng = 0;
+      let topEvent = remaining[0];
+      for (const evt of remaining) {
+        sumLat += evt.lat;
+        sumLng += evt.lng;
+        if ((evt.significance || 5) > (topEvent.significance || 5)) {
+          topEvent = evt;
+        }
+      }
+      const centerLat = sumLat / remaining.length;
+      const centerLng = sumLng / remaining.length;
+
+      items.push({
+        type: 'cluster',
+        id: `cluster-${key}`,
+        lat: selectedInBucket ? centerLat - cellDeg * 0.16 : centerLat,
+        lng: selectedInBucket ? centerLng + cellDeg * 0.16 : centerLng,
+        count: remaining.length,
+        topCategory: topEvent.category || 'politics',
+        topTitle: topEvent.title,
+      });
+    }
+  }
+
+  return items;
+}
+
+/**
+ * Pure React content rendered inside a MapLibre Marker DOM root.
+ */
+function EventPinContent({ event, isSelected, onSelect }) {
+  const Icon = CATEGORY_ICON_MAP[event.category] || Compass;
+  const isMajor = (event.significance || 0) >= 9;
+  const yearLabel = event.dateDisplay || formatYearAD(event.year);
+
+  return (
+    <div className={`codex-pin-wrapper${isSelected ? ' is-selected' : ''}`}>
+      <button
+        type="button"
+        className={`vfx-burst-pin${isMajor ? ' is-major' : ''}${isSelected ? ' is-selected' : ''}`}
+        data-category={event.category}
+        aria-label={`${yearLabel} — ${event.title}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelect(event);
+        }}
+      >
+        <Icon size={isMajor ? 18 : 15} strokeWidth={2.5} aria-hidden="true" />
+      </button>
+      <div className="codex-pin-tooltip" role="tooltip">
+        <span className="codex-pin-tooltip-year">{yearLabel}</span>
+        <span>— {event.title}</span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Pure React content rendered inside a MapLibre Cluster Marker DOM root.
+ */
+function ClusterBadgeContent({ count, topCategory, topTitle, onZoomCluster }) {
+  const catMeta = CATEGORY_MAP[topCategory];
+  const bgColor = catMeta?.color || '#F2A900';
+  const textColor =
+    topCategory === 'politics' || !catMeta ? '#14110F' : '#FFFDF8';
+
+  return (
+    <div className="codex-pin-wrapper">
+      <button
+        type="button"
+        className="vfx-cluster-badge"
+        style={{ backgroundColor: bgColor, color: textColor }}
+        aria-label={`Cluster of ${count} historical events near ${topTitle}. Click to zoom in.`}
+        onClick={(e) => {
+          e.stopPropagation();
+          onZoomCluster();
+        }}
+      >
+        {count}
+      </button>
+      <div className="codex-pin-tooltip" role="tooltip">
+        <span>{count} events (e.g. {topTitle}) — Click to zoom</span>
+      </div>
+    </div>
+  );
+}
+
+export default function MapCanvas({
+  selectedYear,
+  activeSnapshot,
+  events,
+  selectedEvent,
+  onSelectEvent,
+  flyToTarget,
+}) {
+  const containerRef = useRef(null);
+  const mapRef = useRef(null);
+  const markersRef = useRef([]);
+  const hoveredPolityRef = useRef('');
+  const onSelectEventRef = useRef(onSelectEvent);
+  useEffect(() => {
+    onSelectEventRef.current = onSelectEvent;
+  }, [onSelectEvent]);
+
+  const [mapReady, setMapReady] = useState(false);
+  const [zoomLevel, setZoomLevel] = useState(INITIAL_VIEW.zoom);
+  const [hoveredPolity, setHoveredPolity] = useState(null);
+  const [isLoadingSnapshot, setIsLoadingSnapshot] = useState(false);
+
+  const graticulesGeoJSON = useMemo(() => buildCartographicOverlayGeoJSON(), []);
+
+  // Initialize MapLibre GL map once
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || mapRef.current) {
+      return undefined;
+    }
+
+    const map = new maplibregl.Map({
+      container,
+      style: createParchmentBaseStyle(),
+      center: INITIAL_VIEW.center,
+      zoom: INITIAL_VIEW.zoom,
+      minZoom: 1.2,
+      maxZoom: 10.5,
+      attributionControl: false,
+      dragRotate: false,
+      pitchWithRotate: false,
+      renderWorldCopies: true,
+    });
+
+    map.touchZoomRotate.disableRotation();
+
+    const handleLoad = () => {
+      // 1. Da Vinci Cartographic Graticules & Rhumb Lines
+      map.addSource('graticules', {
+        type: 'geojson',
+        data: graticulesGeoJSON,
+      });
+
+      map.addLayer({
+        id: 'graticules-grid',
+        type: 'line',
+        source: 'graticules',
+        filter: ['==', ['get', 'kind'], 'grid'],
+        paint: {
+          'line-color': '#6B5340',
+          'line-opacity': 0.26,
+          'line-width': 0.85,
+          'line-dasharray': [4, 4],
+        },
+      });
+
+      map.addLayer({
+        id: 'graticules-tropic',
+        type: 'line',
+        source: 'graticules',
+        filter: ['==', ['get', 'kind'], 'tropic'],
+        paint: {
+          'line-color': '#8C6118',
+          'line-opacity': 0.3,
+          'line-width': 1.0,
+          'line-dasharray': [6, 3, 2, 3],
+        },
+      });
+
+      map.addLayer({
+        id: 'graticules-major',
+        type: 'line',
+        source: 'graticules',
+        filter: ['==', ['get', 'kind'], 'major'],
+        paint: {
+          'line-color': '#4A3728',
+          'line-opacity': 0.36,
+          'line-width': 1.35,
+        },
+      });
+
+      map.addLayer({
+        id: 'graticules-rhumb',
+        type: 'line',
+        source: 'graticules',
+        filter: ['in', ['get', 'kind'], ['literal', ['rhumb', 'rhumb-cardinal']]],
+        paint: {
+          'line-color': '#6B5340',
+          'line-opacity': [
+            'case',
+            ['==', ['get', 'kind'], 'rhumb-cardinal'],
+            0.22,
+            0.13,
+          ],
+          'line-width': [
+            'case',
+            ['==', ['get', 'kind'], 'rhumb-cardinal'],
+            1.1,
+            0.7,
+          ],
+        },
+      });
+
+      // 2. Historical Borders Source & Cel-Shaded Layer Stack
+      map.addSource('borders', {
+        type: 'geojson',
+        data: EMPTY_FC,
+      });
+
+      // Uncharted Landmass Fill (isPolity == false)
+      map.addLayer({
+        id: 'landmass-uncharted-fill',
+        type: 'fill',
+        source: 'borders',
+        filter: ['==', ['get', 'isPolity'], false],
+        paint: {
+          'fill-color': '#EFE1C6',
+          'fill-opacity': 0.94,
+        },
+      });
+
+      map.addLayer({
+        id: 'landmass-uncharted-coast',
+        type: 'line',
+        source: 'borders',
+        filter: ['==', ['get', 'isPolity'], false],
+        layout: {
+          'line-join': 'round',
+          'line-cap': 'round',
+        },
+        paint: {
+          'line-color': '#7A6048',
+          'line-width': 1.2,
+          'line-opacity': 0.85,
+        },
+      });
+
+      // Cel-Shaded Empire Polygons (isPolity == true)
+      map.addLayer({
+        id: 'polities-fill',
+        type: 'fill',
+        source: 'borders',
+        filter: ['==', ['get', 'isPolity'], true],
+        paint: {
+          'fill-color': [
+            'match',
+            ['get', 'colorIndex'],
+            0, EMPIRE_PALETTE[0],
+            1, EMPIRE_PALETTE[1],
+            2, EMPIRE_PALETTE[2],
+            3, EMPIRE_PALETTE[3],
+            4, EMPIRE_PALETTE[4],
+            5, EMPIRE_PALETTE[5],
+            6, EMPIRE_PALETTE[6],
+            7, EMPIRE_PALETTE[7],
+            EMPIRE_PALETTE[0],
+          ],
+          'fill-opacity': 0.78,
+        },
+      });
+
+      // Subtle inner light cel-highlight along polity edges
+      map.addLayer({
+        id: 'polities-cel-highlight',
+        type: 'line',
+        source: 'borders',
+        filter: ['==', ['get', 'isPolity'], true],
+        layout: {
+          'line-join': 'round',
+          'line-cap': 'round',
+        },
+        paint: {
+          'line-color': '#F8F0DF',
+          'line-opacity': 0.42,
+          'line-offset': 1.2,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 1.5, 0.7, 6, 1.4],
+        },
+      });
+
+      // Viewtiful Comic Bold Black Ink Outlines
+      map.addLayer({
+        id: 'polities-ink-outline',
+        type: 'line',
+        source: 'borders',
+        filter: ['==', ['get', 'isPolity'], true],
+        layout: {
+          'line-join': 'round',
+          'line-cap': 'round',
+        },
+        paint: {
+          'line-color': '#14110F',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 1.5, 1.5, 6, 3.2],
+          'line-opacity': 0.94,
+        },
+      });
+
+      // 3. Deduplicated Empire Labels Source & Symbol Layer
+      map.addSource('border-labels', {
+        type: 'geojson',
+        data: EMPTY_FC,
+      });
+
+      map.addLayer({
+        id: 'polities-labels',
+        type: 'symbol',
+        source: 'border-labels',
+        layout: {
+          'text-field': ['upcase', ['get', 'name']],
+          'text-font': ['Open Sans Semibold'],
+          'text-letter-spacing': 0.12,
+          'text-max-width': 9,
+          'text-padding': 6,
+          'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'areaProxy'], 1]],
+          'text-size': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            1.5,
+            [
+              'case',
+              ['>=', ['coalesce', ['get', 'areaProxy'], 0], 180],
+              11.5,
+              ['>=', ['coalesce', ['get', 'areaProxy'], 0], 45],
+              9.5,
+              8,
+            ],
+            4.5,
+            [
+              'case',
+              ['>=', ['coalesce', ['get', 'areaProxy'], 0], 180],
+              15,
+              ['>=', ['coalesce', ['get', 'areaProxy'], 0], 45],
+              12.5,
+              10.5,
+            ],
+            7.5,
+            15.5,
+          ],
+          'text-allow-overlap': false,
+        },
+        paint: {
+          'text-color': '#14110F',
+          'text-halo-color': '#F8F0DF',
+          'text-halo-width': 2,
+          'text-halo-blur': 0.3,
+          'text-opacity': [
+            'step',
+            ['zoom'],
+            ['case', ['>=', ['coalesce', ['get', 'areaProxy'], 0], 35], 0.92, 0],
+            3.0,
+            ['case', ['>=', ['coalesce', ['get', 'areaProxy'], 0], 6], 0.94, 0],
+            4.5,
+            0.96,
+          ],
+        },
+      });
+
+      setMapReady(true);
+    };
+
+    const handleZoomMove = () => {
+      setZoomLevel(map.getZoom());
+    };
+
+    const handlePolityMouseMove = (e) => {
+      const feature = e.features && e.features[0];
+      if (!feature || !feature.properties) {
+        return;
+      }
+      const { name, subjecto, colorIndex } = feature.properties;
+      if (!name) {
+        return;
+      }
+      if (hoveredPolityRef.current !== name) {
+        hoveredPolityRef.current = name;
+        if (map.getLayer('polities-fill')) {
+          map.setPaintProperty('polities-fill', 'fill-opacity', [
+            'case',
+            ['==', ['get', 'name'], name],
+            0.93,
+            0.78,
+          ]);
+        }
+        setHoveredPolity({
+          name,
+          subjecto: subjecto || name,
+          colorIndex: Number.isFinite(Number(colorIndex)) ? Number(colorIndex) : 0,
+        });
+      }
+      map.getCanvas().style.cursor = 'pointer';
+    };
+
+    const handlePolityMouseLeave = () => {
+      if (hoveredPolityRef.current) {
+        hoveredPolityRef.current = '';
+        if (map.getLayer('polities-fill')) {
+          map.setPaintProperty('polities-fill', 'fill-opacity', 0.78);
+        }
+        setHoveredPolity(null);
+      }
+      map.getCanvas().style.cursor = '';
+    };
+
+    map.on('load', handleLoad);
+    map.on('zoomend', handleZoomMove);
+    map.on('moveend', handleZoomMove);
+    map.on('mousemove', 'polities-fill', handlePolityMouseMove);
+    map.on('mouseleave', 'polities-fill', handlePolityMouseLeave);
+
+    mapRef.current = map;
+
+    return () => {
+      map.off('load', handleLoad);
+      map.off('zoomend', handleZoomMove);
+      map.off('moveend', handleZoomMove);
+      map.off('mousemove', 'polities-fill', handlePolityMouseMove);
+      map.off('mouseleave', 'polities-fill', handlePolityMouseLeave);
+
+      for (const entry of markersRef.current) {
+        entry.root.unmount();
+        entry.marker.remove();
+      }
+      markersRef.current = [];
+      map.remove();
+      mapRef.current = null;
+      setMapReady(false);
+    };
+  }, [graticulesGeoJSON]);
+
+  // Swap historical borders & empire labels whenever activeSnapshot changes
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map || !activeSnapshot) {
+      return undefined;
+    }
+
+    let cancelled = false;
+    const borderUrl = activeSnapshot.file;
+    const labelsUrl =
+      activeSnapshot.labelsFile ||
+      (activeSnapshot.year ? `/data/borders/labels_${activeSnapshot.year}.geojson` : null);
+
+    const applySnapshot = async () => {
+      const bothCached =
+        borderGeoCache.has(borderUrl) && (!labelsUrl || labelGeoCache.has(labelsUrl));
+
+      if (!bothCached) {
+        setIsLoadingSnapshot(true);
+      }
+
+      try {
+        const [bordersData, labelsData] = await Promise.all([
+          fetchCachedGeoJSON(borderUrl, borderGeoCache),
+          fetchCachedGeoJSON(labelsUrl, labelGeoCache),
+        ]);
+
+        if (cancelled || !mapRef.current) {
+          return;
+        }
+
+        const bordersSource = map.getSource('borders');
+        if (bordersSource) {
+          bordersSource.setData(bordersData);
+        }
+
+        const labelsSource = map.getSource('border-labels');
+        if (labelsSource) {
+          labelsSource.setData(labelsData);
+        }
+
+        // Reset any stale hover highlight from previous era
+        if (hoveredPolityRef.current) {
+          hoveredPolityRef.current = '';
+          setHoveredPolity(null);
+          if (map.getLayer('polities-fill')) {
+            map.setPaintProperty('polities-fill', 'fill-opacity', 0.78);
+          }
+        }
+      } catch (err) {
+        console.error('[MapCanvas] Failed to load border snapshot:', err);
+      } finally {
+        if (!cancelled) {
+          setIsLoadingSnapshot(false);
+        }
+      }
+    };
+
+    applySnapshot();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [mapReady, activeSnapshot]);
+
+  // Compute spatial clusters / individual pins for the active 100-year event window
+  const clusteredItems = useMemo(
+    () => computePinClusters(events, zoomLevel, selectedEvent?.id || null),
+    [events, zoomLevel, selectedEvent?.id]
+  );
+
+  // Render MapLibre DOM Markers for event pins and clusters
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map) {
+      return undefined;
+    }
+
+    // Tear down previous markers cleanly
+    for (const entry of markersRef.current) {
+      entry.root.unmount();
+      entry.marker.remove();
+    }
+    markersRef.current = [];
+
+    const nextEntries = [];
+
+    for (const item of clusteredItems) {
+      const el = document.createElement('div');
+      const root = createRoot(el);
+
+      if (item.type === 'pin') {
+        const isSelected = selectedEvent?.id === item.event.id;
+        root.render(
+          <EventPinContent
+            event={item.event}
+            isSelected={isSelected}
+            onSelect={(evt) => onSelectEventRef.current?.(evt)}
+          />
+        );
+      } else {
+        root.render(
+          <ClusterBadgeContent
+            count={item.count}
+            topCategory={item.topCategory}
+            topTitle={item.topTitle}
+            onZoomCluster={() => {
+              const targetZoom = Math.min(8.5, map.getZoom() + 2.2);
+              map.easeTo({
+                center: [item.lng, item.lat],
+                zoom: targetZoom,
+                duration: 600,
+              });
+            }}
+          />
+        );
+      }
+
+      const marker = new maplibregl.Marker({
+        element: el,
+        anchor: 'center',
+      })
+        .setLngLat([item.lng, item.lat])
+        .addTo(map);
+
+      nextEntries.push({ marker, root });
+    }
+
+    markersRef.current = nextEntries;
+
+    return () => {
+      for (const entry of nextEntries) {
+        entry.root.unmount();
+        entry.marker.remove();
+      }
+    };
+  }, [mapReady, clusteredItems, selectedEvent?.id]);
+
+  // Watch flyToTarget prop and smoothly animate camera
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map || !flyToTarget) {
+      return;
+    }
+    if (
+      typeof flyToTarget.lat !== 'number' ||
+      typeof flyToTarget.lng !== 'number' ||
+      !Number.isFinite(flyToTarget.lat) ||
+      !Number.isFinite(flyToTarget.lng)
+    ) {
+      return;
+    }
+
+    map.flyTo({
+      center: [flyToTarget.lng, flyToTarget.lat],
+      zoom: flyToTarget.zoom || 5.2,
+      duration: 1100,
+      essential: true,
+    });
+  }, [mapReady, flyToTarget]);
+
+  const handleZoomIn = useCallback(() => {
+    const map = mapRef.current;
+    if (map) {
+      map.zoomIn({ duration: 300 });
+    }
+  }, []);
+
+  const handleZoomOut = useCallback(() => {
+    const map = mapRef.current;
+    if (map) {
+      map.zoomOut({ duration: 300 });
+    }
+  }, []);
+
+  const handleResetAtlas = useCallback(() => {
+    const map = mapRef.current;
+    if (map) {
+      map.flyTo({
+        center: INITIAL_VIEW.center,
+        zoom: INITIAL_VIEW.zoom,
+        duration: 850,
+        essential: true,
+      });
+    }
+  }, []);
+
+  return (
+    <div
+      className="codex-map-root"
+      data-selected-year={selectedYear}
+      aria-label={`Interactive World History Map for ${formatYearAD(selectedYear)}`}
+    >
+      <div ref={containerRef} className="codex-map-viewport" />
+
+      {/* Non-blocking Renaissance Cartography Frame & Sepia Vignette */}
+      <div className="codex-map-frame" aria-hidden="true" />
+
+      {/* Subtle Border Snapshot Loading Pill (only on uncached fetch) */}
+      {isLoadingSnapshot && (
+        <div className="codex-map-loading-pill" role="status">
+          Charting {activeSnapshot?.year ? formatYearAD(activeSnapshot.year) : 'Atlas'}...
+        </div>
+      )}
+
+      {/* Empire Hover Readout Badge (Bottom-Left) */}
+      {hoveredPolity && (
+        <div className="codex-empire-readout" role="status" aria-live="polite">
+          <span
+            className="codex-empire-swatch"
+            style={{
+              backgroundColor:
+                EMPIRE_PALETTE[hoveredPolity.colorIndex % EMPIRE_PALETTE.length],
+            }}
+            aria-hidden="true"
+          />
+          <div className="codex-empire-meta">
+            <span className="codex-empire-eyebrow">
+              Polity · {activeSnapshot?.year ? formatYearAD(activeSnapshot.year) : formatYearAD(selectedYear)}
+            </span>
+            <span className="codex-empire-name">{hoveredPolity.name}</span>
+            {hoveredPolity.subjecto &&
+              hoveredPolity.subjecto !== hoveredPolity.name && (
+                <span className="codex-empire-vassal">
+                  Vassal / Realm of: {hoveredPolity.subjecto}
+                </span>
+              )}
+          </div>
+        </div>
+      )}
+
+      {/* Custom Comic-Styled Floating Map Controls (Bottom-Right) */}
+      <div className="codex-map-controls" role="group" aria-label="Map zoom and reset controls">
+        <button
+          type="button"
+          className="comic-btn codex-map-ctrl-btn"
+          onClick={handleZoomIn}
+          title="Zoom In"
+          aria-label="Zoom in"
+        >
+          <Plus size={18} strokeWidth={2.6} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="comic-btn codex-map-ctrl-btn"
+          onClick={handleZoomOut}
+          title="Zoom Out"
+          aria-label="Zoom out"
+        >
+          <Minus size={18} strokeWidth={2.6} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="comic-btn comic-btn-gold codex-map-ctrl-btn"
+          onClick={handleResetAtlas}
+          title="Reset World Atlas"
+          aria-label="Reset world atlas view"
+        >
+          <RotateCcw size={17} strokeWidth={2.5} aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,759 @@
+/* ==========================================================================
+   ChronoCodex — Codex & Comic Design System
+   Leonardo da Vinci's Sketchbook × Viewtiful Joe Cel-Shaded Art
+   Pure Vanilla CSS (No Tailwind, No CSS gradient text)
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-ocean);
+  color: var(--ink-black);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background-color: var(--vfx-gold);
+  color: var(--ink-black);
+}
+
+/* Custom Sepia Scrollbar for Codex Drawer & Panels */
+.codex-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-sepia) var(--bg-parchment-deep);
+}
+
+.codex-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.codex-scroll::-webkit-scrollbar-track {
+  background: var(--bg-parchment-deep);
+  border-left: 1px solid rgba(20, 17, 15, 0.25);
+}
+
+.codex-scroll::-webkit-scrollbar-thumb {
+  background: var(--ink-sepia);
+  border: 1px solid var(--ink-black);
+}
+
+/* ==========================================================================
+   Typography Helpers
+   ========================================================================== */
+
+.font-comic {
+  font-family: var(--font-comic);
+  letter-spacing: 0.04em;
+}
+
+.font-codex {
+  font-family: var(--font-codex);
+  letter-spacing: 0.05em;
+}
+
+.font-marginalia {
+  font-family: var(--font-marginalia);
+}
+
+.font-ui {
+  font-family: var(--font-ui);
+}
+
+.font-reading {
+  font-family: var(--font-reading);
+}
+
+.sepia-hairline {
+  height: 1px;
+  width: 100%;
+  border: 0;
+  margin: var(--space-3) 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(74, 55, 40, 0.45) 15%,
+    rgba(74, 55, 40, 0.65) 50%,
+    rgba(74, 55, 40, 0.45) 85%,
+    transparent 100%
+  );
+}
+
+/* ==========================================================================
+   Leonardo da Vinci Parchment Surfaces & Sketchbook Folios
+   ========================================================================== */
+
+.parchment-surface {
+  position: relative;
+  background-color: var(--bg-parchment);
+  background-image:
+    radial-gradient(
+      ellipse at 18% 15%,
+      rgba(248, 240, 223, 0.78) 0%,
+      transparent 54%
+    ),
+    radial-gradient(
+      ellipse at 85% 85%,
+      rgba(201, 175, 130, 0.42) 0%,
+      transparent 58%
+    ),
+    radial-gradient(
+      circle at 50% 50%,
+      transparent 62%,
+      rgba(74, 55, 40, 0.14) 100%
+    );
+  color: var(--ink-black);
+}
+
+.codex-folio {
+  position: relative;
+  background-color: var(--bg-parchment-light);
+  background-image:
+    /* Subtle sepia ruled drafting hairlines */
+    linear-gradient(
+      to bottom,
+      transparent 31px,
+      rgba(74, 55, 40, 0.06) 32px
+    ),
+    /* Warm aged parchment vignette */
+    radial-gradient(
+      ellipse at 50% 45%,
+      rgba(248, 240, 223, 0.9) 40%,
+      rgba(222, 199, 155, 0.65) 100%
+    );
+  background-size: 100% 32px, 100% 100%;
+  border: var(--border-ink);
+  box-shadow: var(--shadow-comic);
+}
+
+/* Cross-hatch corner drafting marks inside .codex-folio */
+.codex-folio::before,
+.codex-folio::after {
+  content: '';
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+  z-index: 1;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(74, 55, 40, 0.28) 0px,
+    rgba(74, 55, 40, 0.28) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+.codex-folio::before {
+  top: 4px;
+  left: 4px;
+  border-top: 1px solid rgba(74, 55, 40, 0.55);
+  border-left: 1px solid rgba(74, 55, 40, 0.55);
+}
+
+.codex-folio::after {
+  bottom: 4px;
+  right: 4px;
+  border-bottom: 1px solid rgba(74, 55, 40, 0.55);
+  border-right: 1px solid rgba(74, 55, 40, 0.55);
+}
+
+/* ==========================================================================
+   Viewtiful Joe Cel-Shaded Comic Panels, Buttons & Halftones
+   ========================================================================== */
+
+.halftone-overlay {
+  position: relative;
+}
+
+.halftone-overlay::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(
+    var(--ink-black) 1.1px,
+    transparent 1.2px
+  );
+  background-size: 6px 6px;
+  opacity: 0.065;
+  z-index: 0;
+}
+
+.comic-panel {
+  position: relative;
+  background-color: var(--bg-parchment-light);
+  background-image:
+    radial-gradient(
+      var(--ink-black) 1.1px,
+      transparent 1.2px
+    ),
+    radial-gradient(
+      ellipse at top left,
+      rgba(248, 240, 223, 0.94),
+      rgba(239, 225, 198, 0.96)
+    );
+  background-size: 6px 6px, 100% 100%;
+  background-position: 0 0, 0 0;
+  border: var(--border-ink);
+  box-shadow: var(--shadow-comic);
+  border-radius: var(--radius-xs);
+  color: var(--ink-black);
+}
+
+/* Subtle halftone ink layer that never washes out text readability */
+.comic-panel-clean {
+  position: relative;
+  background-color: var(--bg-parchment-light);
+  border: var(--border-ink);
+  box-shadow: var(--shadow-comic);
+  border-radius: var(--radius-xs);
+  color: var(--ink-black);
+  overflow: hidden;
+}
+
+.comic-panel-clean::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(
+    var(--ink-black) 1.1px,
+    transparent 1.2px
+  );
+  background-size: 6px 6px;
+  opacity: 0.045;
+  z-index: 0;
+}
+
+.comic-panel-clean > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Skewed Viewtiful Comic Action Banner */
+.comic-panel-skew {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 14px;
+  background-color: var(--vfx-gold);
+  color: var(--ink-black);
+  border: var(--border-ink);
+  box-shadow: var(--shadow-comic-sm);
+  transform: skewX(-8deg);
+  overflow: hidden;
+}
+
+.comic-panel-skew::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(
+    var(--ink-black) 1.1px,
+    transparent 1.2px
+  );
+  background-size: 6px 6px;
+  opacity: 0.09;
+}
+
+.comic-panel-skew > * {
+  position: relative;
+  z-index: 1;
+  transform: skewX(8deg);
+}
+
+/* Interactive Cel-Shaded Comic Button */
+.comic-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 13px;
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ink-black);
+  background-color: var(--bg-parchment-light);
+  border: var(--border-ink);
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-comic-sm);
+  cursor: pointer;
+  user-select: none;
+  text-decoration: none;
+  transition:
+    transform 120ms var(--ease-snap),
+    box-shadow 120ms var(--ease-snap),
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.comic-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px var(--ink-black);
+  background-color: #FFFFFF;
+}
+
+.comic-btn:active:not(:disabled),
+.comic-btn.is-active {
+  transform: translate(3px, 3px);
+  box-shadow: 2px 2px 0px var(--ink-black);
+}
+
+.comic-btn:focus-visible {
+  outline: 3px solid var(--vfx-cobalt);
+  outline-offset: 2px;
+}
+
+.comic-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.comic-btn-sm {
+  padding: 4px 9px;
+  font-size: var(--text-xs);
+  border-width: 2px;
+  box-shadow: 2px 2px 0px var(--ink-black);
+}
+
+.comic-btn-sm:hover:not(:disabled) {
+  box-shadow: 3px 3px 0px var(--ink-black);
+}
+
+.comic-btn-sm:active:not(:disabled),
+.comic-btn-sm.is-active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px var(--ink-black);
+}
+
+.comic-btn-primary {
+  background-color: var(--vfx-crimson);
+  color: #FFFDF8;
+}
+
+.comic-btn-primary:hover:not(:disabled) {
+  background-color: #E83636;
+  color: #FFFDF8;
+}
+
+.comic-btn-gold {
+  background-color: var(--vfx-gold);
+  color: var(--ink-black);
+}
+
+.comic-btn-gold:hover:not(:disabled) {
+  background-color: #FFC11E;
+}
+
+.comic-btn-cobalt {
+  background-color: var(--vfx-cobalt);
+  color: #FFFDF8;
+}
+
+.comic-btn-cobalt:hover:not(:disabled) {
+  background-color: #217DC0;
+}
+
+/* Comic Badge / Stamp */
+.comic-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ink-black);
+  background-color: var(--bg-parchment);
+  border: var(--border-ink-sm);
+  border-radius: var(--radius-xs);
+  box-shadow: 2px 2px 0px var(--ink-black);
+  white-space: nowrap;
+}
+
+/* Comic Search / Form Input */
+.comic-input {
+  width: 100%;
+  padding: 7px 12px;
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-black);
+  background-color: #FFFDF8;
+  border: var(--border-ink);
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-comic-sm);
+  outline: none;
+  transition: box-shadow 140ms var(--ease-snap), background-color 140ms ease;
+}
+
+.comic-input::placeholder {
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+.comic-input:focus {
+  background-color: #FFFFFF;
+  box-shadow: 5px 5px 0px var(--ink-black);
+}
+
+/* ==========================================================================
+   Mechanical Da Vinci Astrolabe Gears
+   ========================================================================== */
+
+@keyframes gearSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes gearSpinReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+.astrolabe-gear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--brass-dark);
+  animation: gearSpin 28s linear infinite;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.astrolabe-gear-fast {
+  animation-duration: 6s;
+}
+
+.astrolabe-gear-reverse {
+  animation: gearSpinReverse 36s linear infinite;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.astrolabe-gear-paused {
+  animation-play-state: paused;
+}
+
+/* ==========================================================================
+   Kinetic Comic Starburst Map Pins & Clusters
+   ========================================================================== */
+
+@keyframes vfxPulseRing {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.9;
+  }
+  70% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
+@keyframes vfxStarPopIn {
+  0% {
+    transform: scale(0.55) rotate(-14deg);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+.vfx-burst-pin {
+  --pin-color: var(--vfx-crimson);
+  --pin-fg: #FFFDF8;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background-color: var(--pin-color);
+  color: var(--pin-fg);
+  border: 2.5px solid var(--ink-black);
+  border-radius: 50%;
+  box-shadow: 3px 3px 0px var(--ink-black);
+  cursor: pointer;
+  transform-origin: center center;
+  transition:
+    transform 160ms var(--ease-bounce),
+    box-shadow 160ms var(--ease-snap),
+    background-color 160ms ease;
+  animation: vfxStarPopIn 220ms var(--ease-bounce) both;
+}
+
+/* Starburst comic diamond backing behind circular medallion */
+.vfx-burst-pin::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  z-index: -1;
+  background-color: var(--vfx-gold);
+  border: 2px solid var(--ink-black);
+  transform: rotate(45deg);
+  border-radius: 3px;
+  opacity: 0;
+  transition: opacity 150ms ease, transform 180ms var(--ease-bounce);
+}
+
+.vfx-burst-pin:hover,
+.vfx-burst-pin:focus-visible {
+  transform: scale(1.18);
+  box-shadow: 4px 4px 0px var(--ink-black);
+  outline: none;
+  z-index: 15;
+}
+
+.vfx-burst-pin:hover::before,
+.vfx-burst-pin.is-selected::before {
+  opacity: 1;
+  transform: rotate(45deg) scale(1.06);
+}
+
+.vfx-burst-pin.is-selected {
+  transform: scale(1.22);
+  box-shadow: 5px 5px 0px var(--ink-black);
+  z-index: 20;
+}
+
+.vfx-burst-pin.is-selected::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  border: 3px solid var(--vfx-gold);
+  box-shadow: 0 0 0 1.5px var(--ink-black);
+  pointer-events: none;
+  animation: vfxPulseRing 1.5s var(--ease-snap) infinite;
+}
+
+.vfx-burst-pin.is-major {
+  width: 38px;
+  height: 38px;
+}
+
+/* Category Color Themes for Pins */
+.vfx-burst-pin[data-category='conflict'] {
+  --pin-color: var(--cat-conflict);
+}
+.vfx-burst-pin[data-category='politics'] {
+  --pin-color: var(--cat-politics);
+  --pin-fg: var(--ink-black);
+}
+.vfx-burst-pin[data-category='science'] {
+  --pin-color: var(--cat-science);
+}
+.vfx-burst-pin[data-category='culture'] {
+  --pin-color: var(--cat-culture);
+}
+.vfx-burst-pin[data-category='exploration'] {
+  --pin-color: var(--cat-exploration);
+}
+.vfx-burst-pin[data-category='disaster'] {
+  --pin-color: var(--cat-disaster);
+}
+
+/* Kinetic Cluster Badge on Map */
+.vfx-cluster-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 8px;
+  font-family: var(--font-comic);
+  font-size: 1.15rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-black);
+  background-color: var(--vfx-gold);
+  border: var(--border-ink);
+  border-radius: 999px;
+  box-shadow: 4px 4px 0px var(--ink-black);
+  cursor: pointer;
+  transition: transform 150ms var(--ease-bounce), box-shadow 150ms var(--ease-snap);
+}
+
+.vfx-cluster-badge::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1.5px dashed var(--ink-sepia);
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.vfx-cluster-badge:hover {
+  transform: scale(1.16) rotate(-4deg);
+  box-shadow: 5px 5px 0px var(--ink-black);
+  background-color: #FFC31F;
+}
+
+/* ==========================================================================
+   Renaissance Cartography Map Frame & Vignette Overlay
+   ========================================================================== */
+
+.codex-map-frame {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: var(--z-vignette);
+  /* Warm sepia perimeter vignette + crisp Renaissance frame hairlines */
+  background:
+    radial-gradient(
+      ellipse at center,
+      transparent 66%,
+      rgba(74, 55, 40, 0.16) 92%,
+      rgba(20, 17, 15, 0.28) 100%
+    );
+  box-shadow: inset 0 0 0 3px var(--ink-black);
+}
+
+/* Inner cartographic degree-tick border */
+.codex-map-frame::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border: 1px solid rgba(74, 55, 40, 0.48);
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(74, 55, 40, 0.45) 0 1px,
+      transparent 1px 24px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(74, 55, 40, 0.45) 0 1px,
+      transparent 1px 24px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(74, 55, 40, 0.45) 0 1px,
+      transparent 1px 24px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(74, 55, 40, 0.45) 0 1px,
+      transparent 1px 24px
+    );
+  background-size:
+    100% 6px,
+    100% 6px,
+    6px 100%,
+    6px 100%;
+  background-position:
+    top left,
+    bottom left,
+    top left,
+    top right;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+/* Corner Renaissance Brass Brackets */
+.codex-map-frame::after {
+  content: '';
+  position: absolute;
+  inset: 14px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--ink-sepia), var(--ink-sepia)) top left / 22px 2px no-repeat,
+    linear-gradient(var(--ink-sepia), var(--ink-sepia)) top left / 2px 22px no-repeat,
+    linear-gradient(var(--ink-sepia), var(--ink-sepia)) top right / 22px 2px no-repeat,
+    linear-gradient(var(--ink-sepia), var(--ink-sepia)) top right / 2px 22px no-repeat,
+    linear-gradient(var(--ink-sepia), var(--ink-sepia)) bottom left / 22px 2px no-repeat,
+    linear-gradient(var(--ink-sepia), var(--ink-sepia)) bottom left / 2px 22px no-repeat,
+    linear-gradient(var(--ink-sepia), var(--ink-sepia)) bottom right / 22px 2px no-repeat,
+    linear-gradient(var(--ink-sepia), var(--ink-sepia)) bottom right / 2px 22px no-repeat;
+  opacity: 0.55;
+}
+
+/* ==========================================================================
+   Responsive Breakpoints (Desktop >= 1024px, Tablet, Mobile <= 768px)
+   ========================================================================== */
+
+@media (max-width: 1023px) {
+  .comic-panel,
+  .comic-panel-clean,
+  .codex-folio {
+    box-shadow: 4px 4px 0px var(--ink-black);
+  }
+}
+
+@media (max-width: 768px) {
+  .comic-panel,
+  .comic-panel-clean,
+  .codex-folio {
+    border-width: 2.5px;
+    box-shadow: 3px 3px 0px var(--ink-black);
+  }
+
+  .comic-btn {
+    padding: 6px 10px;
+    font-size: var(--text-xs);
+  }
+
+  .vfx-burst-pin {
+    width: 30px;
+    height: 30px;
+  }
+
+  .vfx-burst-pin.is-major {
+    width: 34px;
+    height: 34px;
+  }
+
+  .codex-map-frame::before {
+    inset: 4px;
+  }
+
+  .codex-map-frame::after {
+    inset: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .astrolabe-gear,
+  .astrolabe-gear-reverse,
+  .vfx-burst-pin,
+  .vfx-burst-pin.is-selected::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

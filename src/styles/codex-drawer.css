@@ -1,0 +1,938 @@
+/* ==========================================================================
+   ChronoCodex — CodexDrawer Component Stylesheet
+   "Da Vinci Codex Folio × Viewtiful Comic Issue"
+   Pure Vanilla CSS using shared tokens from tokens.css & codex-comic.css
+   ========================================================================== */
+
+.codex-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-drawer) - 1);
+  background: radial-gradient(
+    circle at 75% 45%,
+    rgba(20, 17, 15, 0.14) 0%,
+    rgba(20, 17, 15, 0.34) 100%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms var(--ease-snap);
+}
+
+.codex-drawer-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Main Sliding Folio Drawer */
+.codex-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--drawer-width);
+  max-width: 100vw;
+  z-index: var(--z-drawer);
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-parchment-light);
+  background-image:
+    /* Ruled Renaissance marginalia ledger lines */
+    linear-gradient(
+      to bottom,
+      transparent 31px,
+      rgba(74, 55, 40, 0.075) 32px
+    ),
+    /* Vertical red-ochre codex margin rule */
+    linear-gradient(
+      to right,
+      transparent 22px,
+      rgba(140, 45, 25, 0.14) 22px,
+      rgba(140, 45, 25, 0.14) 23px,
+      transparent 23px
+    ),
+    /* Warm aged parchment vignette */
+    radial-gradient(
+      ellipse at 45% 30%,
+      rgba(248, 240, 223, 0.96) 35%,
+      rgba(222, 199, 155, 0.72) 100%
+    );
+  background-size: 100% 32px, 100% 100%, 100% 100%;
+  border-left: var(--border-ink-lg);
+  box-shadow: -8px 0 0 #14110F, -18px 0 38px rgba(20, 17, 15, 0.36);
+  color: var(--ink-black);
+  transform: translateX(calc(100% + 14px));
+  transition: transform 280ms var(--ease-snap);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.codex-drawer.is-open {
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+/* Subtle halftone ink grain along outer margin */
+.codex-drawer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(
+    var(--ink-black) 0.9px,
+    transparent 1px
+  );
+  background-size: 7px 7px;
+  opacity: 0.032;
+  z-index: 0;
+}
+
+/* ==========================================================================
+   Top Sticky Codex Folio Masthead
+   ========================================================================== */
+
+.codex-drawer-masthead {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 10px 16px 10px 28px;
+  background-color: var(--bg-parchment);
+  border-bottom: var(--border-ink);
+  box-shadow: 0 3px 0 rgba(20, 17, 15, 0.14);
+}
+
+.codex-drawer-masthead-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.codex-drawer-issue-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  background-color: var(--ink-black);
+  color: var(--vfx-gold);
+  font-family: var(--font-comic);
+  font-size: 0.85rem;
+  letter-spacing: 0.07em;
+  transform: skewX(-8deg);
+  border: 2px solid var(--ink-black);
+  box-shadow: 2px 2px 0 var(--vfx-crimson);
+  white-space: nowrap;
+}
+
+.codex-drawer-issue-tag > span {
+  transform: skewX(8deg);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.codex-drawer-folio-ref {
+  font-family: var(--font-marginalia);
+  font-style: italic;
+  font-size: var(--text-xs);
+  color: var(--ink-sepia);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.codex-drawer-close-btn {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: var(--radius-xs);
+  background-color: var(--bg-parchment-light);
+}
+
+.codex-drawer-close-btn:hover:not(:disabled) {
+  background-color: var(--vfx-crimson);
+  color: #FFFDF8;
+}
+
+/* ==========================================================================
+   Scrollable Codex Content Area
+   ========================================================================== */
+
+.codex-drawer-body {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 16px 18px 28px 28px;
+}
+
+/* ==========================================================================
+   Hero Header + Da Vinci Compass Watermark
+   ========================================================================== */
+
+.codex-hero {
+  position: relative;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 2px dashed rgba(74, 55, 40, 0.45);
+}
+
+.codex-compass-watermark {
+  position: absolute;
+  top: -8px;
+  right: -4px;
+  width: 112px;
+  height: 112px;
+  color: var(--ink-sepia);
+  opacity: 0.13;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.codex-hero-stamps {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-right: 44px;
+}
+
+.codex-category-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border: 2.5px solid var(--ink-black);
+  border-radius: var(--radius-xs);
+  box-shadow: 3px 3px 0 var(--ink-black);
+  transform: skewX(-6deg);
+}
+
+.codex-category-stamp-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transform: skewX(6deg);
+}
+
+.codex-date-stamp {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  background-color: var(--vfx-crimson);
+  color: #FFFDF8;
+  font-family: var(--font-comic);
+  font-size: 0.98rem;
+  letter-spacing: 0.06em;
+  border: 2.5px solid var(--ink-black);
+  border-radius: var(--radius-xs);
+  box-shadow: 3px 3px 0 var(--ink-black);
+  transform: skewX(-8deg);
+}
+
+.codex-date-stamp > span {
+  transform: skewX(8deg);
+}
+
+.codex-hero-title {
+  position: relative;
+  z-index: 1;
+  margin: 0 0 10px 0;
+  font-family: var(--font-codex);
+  font-size: clamp(1.38rem, 2.2vw, 1.72rem);
+  font-weight: 800;
+  line-height: 1.18;
+  color: var(--ink-black);
+  text-shadow: 1px 1px 0 rgba(255, 253, 248, 0.85);
+}
+
+.codex-meta-row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.codex-location-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-sm);
+  color: var(--ink-sepia);
+}
+
+.codex-location-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  color: var(--ink-black);
+}
+
+.codex-coords {
+  font-family: var(--font-marginalia);
+  font-style: italic;
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+  padding: 1px 6px;
+  background-color: rgba(222, 199, 155, 0.45);
+  border: 1px solid rgba(74, 55, 40, 0.35);
+  border-radius: var(--radius-xs);
+}
+
+/* Significance Meter (1..10 Bolts / Stars) */
+.codex-significance {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  background-color: var(--bg-parchment);
+  border: 2px solid var(--ink-black);
+  border-radius: var(--radius-xs);
+  box-shadow: 2px 2px 0 var(--ink-black);
+}
+
+.codex-significance-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-sepia);
+}
+
+.codex-significance-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.codex-sig-pip {
+  width: 6px;
+  height: 11px;
+  border: 1.5px solid var(--ink-black);
+  background-color: rgba(255, 253, 248, 0.65);
+  transform: skewX(-10deg);
+}
+
+.codex-sig-pip.is-filled {
+  background-color: var(--vfx-gold);
+}
+
+.codex-sig-pip.is-filled.is-high {
+  background-color: var(--vfx-crimson);
+}
+
+.codex-significance-val {
+  font-family: var(--font-comic);
+  font-size: 0.85rem;
+  letter-spacing: 0.03em;
+  color: var(--ink-black);
+}
+
+/* ==========================================================================
+   Archival Illustration Frame (Wikipedia Image / Da Vinci Fallback / Loader)
+   ========================================================================== */
+
+.codex-plate-frame {
+  position: relative;
+  margin-bottom: 16px;
+  padding: 8px;
+  background-color: var(--bg-parchment);
+  border: var(--border-ink);
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-comic);
+}
+
+/* Corner comic framing brackets */
+.codex-plate-corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  z-index: 3;
+  pointer-events: none;
+  border-color: var(--ink-black);
+  border-style: solid;
+}
+
+.codex-plate-corner--tl {
+  top: 3px;
+  left: 3px;
+  border-width: 3px 0 0 3px;
+}
+
+.codex-plate-corner--tr {
+  top: 3px;
+  right: 3px;
+  border-width: 3px 3px 0 0;
+}
+
+.codex-plate-corner--bl {
+  bottom: 3px;
+  left: 3px;
+  border-width: 0 0 3px 3px;
+}
+
+.codex-plate-corner--br {
+  bottom: 3px;
+  right: 3px;
+  border-width: 0 3px 3px 0;
+}
+
+.codex-plate-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  min-height: 185px;
+  max-height: 245px;
+  overflow: hidden;
+  background-color: var(--bg-parchment-deep);
+  border: 2px solid var(--ink-black);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.codex-plate-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 25%;
+  display: block;
+  filter: sepia(0.14) contrast(1.04);
+  transition: transform 280ms var(--ease-snap);
+}
+
+.codex-plate-frame:hover .codex-plate-img {
+  transform: scale(1.02);
+}
+
+.codex-plate-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 4px 2px 4px;
+  font-family: var(--font-marginalia);
+  font-style: italic;
+  font-size: var(--text-xs);
+  color: var(--ink-sepia);
+  line-height: 1.3;
+}
+
+.codex-plate-caption-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.codex-plate-source-tag {
+  flex-shrink: 0;
+  font-family: var(--font-ui);
+  font-style: normal;
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 1px 6px;
+  background-color: var(--bg-parchment-light);
+  border: 1.5px solid var(--ink-black);
+  color: var(--ink-black);
+}
+
+/* Loading Skeleton: Spinning Da Vinci Astrolabe */
+.codex-plate-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  background: radial-gradient(
+    circle at center,
+    var(--bg-parchment-light) 0%,
+    var(--bg-parchment-deep) 100%
+  );
+  color: var(--ink-sepia);
+}
+
+.codex-plate-loader-label {
+  font-family: var(--font-marginalia);
+  font-style: italic;
+  font-size: var(--text-xs);
+  letter-spacing: 0.03em;
+  color: var(--ink-sepia);
+}
+
+/* Custom Da Vinci Vitruvian/Astrolabe Sketch Fallback Plate */
+.codex-fallback-plate {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background-color: var(--bg-parchment-light);
+  background-image:
+    radial-gradient(circle at 50% 48%, rgba(255, 253, 248, 0.72) 0%, rgba(222, 199, 155, 0.65) 100%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(74, 55, 40, 0.04) 0px,
+      rgba(74, 55, 40, 0.04) 1px,
+      transparent 1px,
+      transparent 8px
+    );
+}
+
+.codex-fallback-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.codex-fallback-label {
+  position: absolute;
+  bottom: 8px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 9px;
+  background-color: rgba(248, 240, 223, 0.92);
+  border: 1.5px solid var(--ink-black);
+  box-shadow: 2px 2px 0 var(--ink-black);
+  font-family: var(--font-codex);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-black);
+}
+
+/* ==========================================================================
+   Time-Warp Action Banner
+   ========================================================================== */
+
+.codex-timewarp-banner {
+  position: relative;
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  background-color: #FDF3DA;
+  border: var(--border-ink);
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-comic-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.codex-timewarp-banner.is-exact {
+  background-color: #E3F4EA;
+}
+
+.codex-timewarp-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(var(--ink-black) 1px, transparent 1px);
+  background-size: 6px 6px;
+  opacity: 0.04;
+}
+
+.codex-timewarp-status {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-black);
+  line-height: 1.35;
+}
+
+.codex-timewarp-icon {
+  flex-shrink: 0;
+  color: var(--ink-sepia);
+}
+
+.codex-timewarp-btn {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 9px 14px;
+  background-color: var(--vfx-gold);
+  color: var(--ink-black);
+  border: var(--border-ink);
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-comic-sm);
+  font-family: var(--font-comic);
+  font-size: 1.05rem;
+  letter-spacing: 0.06em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  transform: skewX(-4deg);
+  transition:
+    transform 120ms var(--ease-snap),
+    box-shadow 120ms var(--ease-snap),
+    background-color 120ms ease;
+}
+
+.codex-timewarp-btn > span {
+  transform: skewX(4deg);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.codex-timewarp-btn:hover {
+  background-color: #FFC629;
+  transform: skewX(-4deg) translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--ink-black);
+}
+
+.codex-timewarp-btn:active {
+  transform: skewX(-4deg) translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--ink-black);
+}
+
+.codex-timewarp-btn:focus-visible {
+  outline: 3px solid var(--vfx-cobalt);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Multi-Section Historical Chronicle (Lead Deck + Chapters I–III)
+   ========================================================================== */
+
+.codex-lead-deck {
+  position: relative;
+  margin: 0 0 18px 0;
+  padding: 12px 14px;
+  background-color: rgba(255, 253, 248, 0.72);
+  border-left: 5px solid var(--vfx-crimson);
+  border-top: 1.5px solid rgba(74, 55, 40, 0.35);
+  border-right: 1.5px solid rgba(74, 55, 40, 0.35);
+  border-bottom: 1.5px solid rgba(74, 55, 40, 0.35);
+  font-family: var(--font-reading);
+  font-size: 1.12rem;
+  font-weight: 600;
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--ink-black);
+}
+
+.codex-chapters {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.codex-chapter {
+  position: relative;
+  padding: 12px 14px;
+  background-color: rgba(248, 240, 223, 0.88);
+  border: 2px solid var(--ink-black);
+  border-radius: var(--radius-xs);
+  box-shadow: 3px 3px 0 rgba(20, 17, 15, 0.85);
+}
+
+.codex-chapter-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(74, 55, 40, 0.3);
+}
+
+.codex-chapter-roman {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 6px;
+  background-color: var(--ink-black);
+  color: var(--bg-parchment-light);
+  font-family: var(--font-codex);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.codex-chapter-title {
+  margin: 0;
+  font-family: var(--font-codex);
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-sepia);
+}
+
+.codex-chapter-prose {
+  margin: 0;
+  font-family: var(--font-reading);
+  font-size: 1.04rem;
+  line-height: 1.58;
+  color: var(--ink-black);
+}
+
+/* ==========================================================================
+   Archival Dispatch (Wikipedia Extended Extract + External Link)
+   ========================================================================== */
+
+.codex-archive-box {
+  margin-bottom: 20px;
+  background-color: var(--bg-parchment);
+  border: var(--border-ink);
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-comic-sm);
+  overflow: hidden;
+}
+
+.codex-archive-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background-color: var(--bg-parchment-deep);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  text-align: left;
+  color: var(--ink-black);
+  transition: background-color 140ms ease;
+}
+
+.codex-archive-toggle[aria-expanded='true'] {
+  border-bottom-color: var(--ink-black);
+}
+
+.codex-archive-toggle:hover {
+  background-color: #D5BA87;
+}
+
+.codex-archive-toggle-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-codex);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.codex-archive-content {
+  padding: 12px 14px 14px 14px;
+}
+
+.codex-archive-extract {
+  margin: 0 0 12px 0;
+  font-family: var(--font-reading);
+  font-size: 0.98rem;
+  line-height: 1.55;
+  color: var(--ink-sepia);
+}
+
+.codex-archive-link-wrap {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: 20px;
+}
+
+.codex-archive-link {
+  width: 100%;
+  justify-content: center;
+}
+
+/* ==========================================================================
+   Contemporary Events Strip (relatedEvents)
+   ========================================================================== */
+
+.codex-related-section {
+  padding-top: 14px;
+  border-top: 2px dashed rgba(74, 55, 40, 0.48);
+}
+
+.codex-related-heading {
+  margin: 0 0 10px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-codex);
+  font-size: 0.84rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-sepia);
+}
+
+.codex-related-count {
+  font-family: var(--font-comic);
+  font-size: 0.86rem;
+  padding: 1px 7px;
+  background-color: var(--vfx-gold);
+  color: var(--ink-black);
+  border: 1.5px solid var(--ink-black);
+}
+
+.codex-related-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 9px;
+}
+
+.codex-related-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  background-color: var(--bg-parchment-light);
+  border: 2.5px solid var(--ink-black);
+  border-radius: var(--radius-xs);
+  box-shadow: 3px 3px 0 var(--ink-black);
+  text-align: left;
+  color: var(--ink-black);
+  cursor: pointer;
+  transition:
+    transform 120ms var(--ease-snap),
+    box-shadow 120ms var(--ease-snap),
+    background-color 120ms ease;
+}
+
+.codex-related-card:hover {
+  background-color: #FFFFFF;
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--ink-black);
+}
+
+.codex-related-card:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--ink-black);
+}
+
+.codex-related-card:focus-visible {
+  outline: 3px solid var(--vfx-cobalt);
+  outline-offset: 2px;
+}
+
+.codex-related-card-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.codex-related-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-sepia);
+}
+
+.codex-related-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink-black);
+  flex-shrink: 0;
+}
+
+.codex-related-year {
+  font-family: var(--font-comic);
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-black);
+}
+
+.codex-related-title {
+  font-family: var(--font-codex);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink-black);
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.codex-related-location {
+  font-family: var(--font-marginalia);
+  font-style: italic;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+.codex-related-arrow {
+  flex-shrink: 0;
+  color: var(--ink-black);
+}
+
+/* ==========================================================================
+   Responsive Adjustments
+   ========================================================================== */
+
+@media (max-width: 768px) {
+  .codex-drawer {
+    border-left-width: 3px;
+    box-shadow: none;
+  }
+
+  .codex-drawer-masthead {
+    padding: 10px 12px 10px 24px;
+  }
+
+  .codex-drawer-body {
+    padding: 14px 14px 28px 24px;
+  }
+
+  .codex-plate-viewport {
+    min-height: 165px;
+    max-height: 215px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .codex-drawer,
+  .codex-drawer-backdrop,
+  .codex-plate-img,
+  .codex-timewarp-btn,
+  .codex-related-card {
+    transition: none !important;
+  }
+}
