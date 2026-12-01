@@ -19,6 +19,20 @@ import '../styles/map-canvas.css';
 // Module-level caches for instant (<5ms) era switching with zero flicker
 const borderGeoCache = new Map();
 const labelGeoCache = new Map();
+const cityGeoCache = new Map();
+
+const XRAY_LAYER_IDS = [
+  'xray-borders-hit',
+  'xray-borders-glow',
+  'xray-borders-line',
+  'xray-country-labels',
+  'xray-cities-dot-t1',
+  'xray-cities-dot-t2',
+  'xray-cities-dot-t3',
+  'xray-cities-label-t1',
+  'xray-cities-label-t2',
+  'xray-cities-label-t3',
+];
 
 const INITIAL_VIEW = {
   center: [18, 24],
@@ -378,11 +392,18 @@ export default function MapCanvas({
   selectedEvent,
   onSelectEvent,
   flyToTarget,
+  isXrayActive = false,
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markersRef = useRef([]);
   const hoveredPolityRef = useRef('');
+  const xrayDataLoadedRef = useRef(false);
+  const isXrayActiveRef = useRef(isXrayActive);
+  useEffect(() => {
+    isXrayActiveRef.current = isXrayActive;
+  }, [isXrayActive]);
+
   const onSelectEventRef = useRef(onSelectEvent);
   useEffect(() => {
     onSelectEventRef.current = onSelectEvent;
@@ -640,6 +661,173 @@ export default function MapCanvas({
         },
       });
 
+      // 4. Modern World X-Ray Overlay (Borders, Country Ghost Labels & Major Cities)
+      map.addSource('xray-borders', {
+        type: 'geojson',
+        data: EMPTY_FC,
+      });
+
+      map.addSource('xray-country-labels', {
+        type: 'geojson',
+        data: EMPTY_FC,
+      });
+
+      map.addSource('xray-cities', {
+        type: 'geojson',
+        data: EMPTY_FC,
+      });
+
+      map.addLayer({
+        id: 'xray-borders-hit',
+        type: 'fill',
+        source: 'xray-borders',
+        filter: ['==', ['get', 'isPolity'], true],
+        layout: { visibility: 'none' },
+        paint: {
+          'fill-color': '#000000',
+          'fill-opacity': 0,
+        },
+      });
+
+      map.addLayer({
+        id: 'xray-borders-glow',
+        type: 'line',
+        source: 'xray-borders',
+        filter: ['==', ['get', 'isPolity'], true],
+        layout: {
+          visibility: 'none',
+          'line-join': 'round',
+          'line-cap': 'round',
+        },
+        paint: {
+          'line-color': '#E6F9FF',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 1.5, 2.8, 6, 4.6],
+          'line-opacity': 0.72,
+        },
+      });
+
+      map.addLayer({
+        id: 'xray-borders-line',
+        type: 'line',
+        source: 'xray-borders',
+        filter: ['==', ['get', 'isPolity'], true],
+        layout: {
+          visibility: 'none',
+          'line-join': 'round',
+          'line-cap': 'round',
+        },
+        paint: {
+          'line-color': '#005A9C',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 1.5, 1.35, 6, 2.3],
+          'line-dasharray': [3, 2.2],
+          'line-opacity': 0.94,
+        },
+      });
+
+      map.addLayer({
+        id: 'xray-country-labels',
+        type: 'symbol',
+        source: 'xray-country-labels',
+        layout: {
+          visibility: 'none',
+          'text-field': ['concat', '[', ['get', 'name'], ']'],
+          'text-font': ['Open Sans Semibold'],
+          'text-letter-spacing': 0.06,
+          'text-max-width': 9,
+          'text-padding': 8,
+          'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'areaProxy'], 1]],
+          'text-size': ['interpolate', ['linear'], ['zoom'], 1.6, 9, 5, 12.5],
+          'text-allow-overlap': false,
+        },
+        paint: {
+          'text-color': '#004A80',
+          'text-halo-color': 'rgba(235, 250, 255, 0.92)',
+          'text-halo-width': 1.8,
+          'text-opacity': [
+            'step',
+            ['zoom'],
+            ['case', ['>=', ['coalesce', ['get', 'areaProxy'], 0], 45], 0.86, 0],
+            3.0,
+            ['case', ['>=', ['coalesce', ['get', 'areaProxy'], 0], 8], 0.88, 0],
+            4.5,
+            0.9,
+          ],
+        },
+      });
+
+      const cityTiers = [
+        { tier: 1, minzoom: 1.2 },
+        { tier: 2, minzoom: 2.8 },
+        { tier: 3, minzoom: 4.3 },
+      ];
+
+      for (const { tier, minzoom } of cityTiers) {
+        map.addLayer({
+          id: `xray-cities-dot-t${tier}`,
+          type: 'circle',
+          source: 'xray-cities',
+          minzoom,
+          filter: ['==', ['get', 'tier'], tier],
+          layout: { visibility: 'none' },
+          paint: {
+            'circle-radius': [
+              'interpolate',
+              ['linear'],
+              ['zoom'],
+              1.5,
+              ['case', ['==', ['get', 'isCapital'], true], 3.4, 2.6],
+              6,
+              ['case', ['==', ['get', 'isCapital'], true], 5.4, 4.2],
+            ],
+            'circle-color': [
+              'case',
+              ['==', ['get', 'isCapital'], true],
+              '#FFFDF8',
+              '#2CE0FF',
+            ],
+            'circle-stroke-color': '#004A80',
+            'circle-stroke-width': 1.8,
+            'circle-opacity': 0.95,
+          },
+        });
+
+        map.addLayer({
+          id: `xray-cities-label-t${tier}`,
+          type: 'symbol',
+          source: 'xray-cities',
+          minzoom,
+          filter: ['==', ['get', 'tier'], tier],
+          layout: {
+            visibility: 'none',
+            'text-field': [
+              'case',
+              ['==', ['get', 'isCapital'], true],
+              ['concat', '★ ', ['get', 'name']],
+              ['get', 'name'],
+            ],
+            'text-font': ['Open Sans Semibold'],
+            'text-size': [
+              'interpolate',
+              ['linear'],
+              ['zoom'],
+              1.5,
+              tier === 1 ? 9.8 : 9,
+              6,
+              tier === 1 ? 12.6 : 11.4,
+            ],
+            'text-offset': [0, 0.72],
+            'text-anchor': 'top',
+            'text-padding': 4,
+            'text-allow-overlap': false,
+          },
+          paint: {
+            'text-color': '#082B47',
+            'text-halo-color': 'rgba(238, 252, 255, 0.95)',
+            'text-halo-width': 1.8,
+          },
+        });
+      }
+
       setMapReady(true);
     };
 
@@ -647,32 +835,61 @@ export default function MapCanvas({
       setZoomLevel(map.getZoom());
     };
 
-    const handlePolityMouseMove = (e) => {
-      const feature = e.features && e.features[0];
-      if (!feature || !feature.properties) {
-        return;
+    const inspectMapPoint = (point) => {
+      if (!map.getLayer('polities-fill')) {
+        return false;
       }
-      const { name, subjecto, colorIndex } = feature.properties;
-      if (!name) {
-        return;
+      const histHits = map.queryRenderedFeatures(point, { layers: ['polities-fill'] });
+      const histProps = histHits?.[0]?.properties || null;
+
+      let modernName = '';
+      if (isXrayActiveRef.current && map.getLayer('xray-borders-hit')) {
+        const modHits = map.queryRenderedFeatures(point, { layers: ['xray-borders-hit'] });
+        modernName = modHits?.[0]?.properties?.name || '';
       }
-      if (hoveredPolityRef.current !== name) {
-        hoveredPolityRef.current = name;
+
+      if (!histProps?.name && !modernName) {
+        return false;
+      }
+
+      const histName = histProps?.name || 'Uncharted Territory';
+      const cacheKey = `${histName}|${modernName}`;
+      if (hoveredPolityRef.current !== cacheKey) {
+        hoveredPolityRef.current = cacheKey;
         if (map.getLayer('polities-fill')) {
-          map.setPaintProperty('polities-fill', 'fill-opacity', [
-            'case',
-            ['==', ['get', 'name'], name],
-            0.93,
-            0.78,
-          ]);
+          map.setPaintProperty(
+            'polities-fill',
+            'fill-opacity',
+            histProps?.name
+              ? ['case', ['==', ['get', 'name'], histProps.name], 0.93, 0.78]
+              : 0.78
+          );
         }
         setHoveredPolity({
-          name,
-          subjecto: subjecto || name,
-          colorIndex: Number.isFinite(Number(colorIndex)) ? Number(colorIndex) : 0,
+          name: histName,
+          subjecto: histProps?.subjecto || histName,
+          colorIndex: Number.isFinite(Number(histProps?.colorIndex))
+            ? Number(histProps.colorIndex)
+            : 1,
+          isUncharted: !histProps?.name,
+          modernName,
         });
       }
       map.getCanvas().style.cursor = 'pointer';
+      return true;
+    };
+
+    const handleCanvasMouseMove = (e) => {
+      if (!inspectMapPoint(e.point)) {
+        if (hoveredPolityRef.current) {
+          hoveredPolityRef.current = '';
+          if (map.getLayer('polities-fill')) {
+            map.setPaintProperty('polities-fill', 'fill-opacity', 0.78);
+          }
+          setHoveredPolity(null);
+        }
+        map.getCanvas().style.cursor = '';
+      }
     };
 
     const handlePolityMouseLeave = () => {
@@ -687,13 +904,7 @@ export default function MapCanvas({
     };
 
     const handleMapClick = (e) => {
-      if (!map.getLayer('polities-fill')) {
-        return;
-      }
-      const hits = map.queryRenderedFeatures(e.point, { layers: ['polities-fill'] });
-      if (hits && hits.length > 0) {
-        handlePolityMouseMove({ features: hits });
-      } else {
+      if (!inspectMapPoint(e.point)) {
         handlePolityMouseLeave();
       }
     };
@@ -701,8 +912,8 @@ export default function MapCanvas({
     map.on('load', handleLoad);
     map.on('zoomend', handleZoomMove);
     map.on('moveend', handleZoomMove);
-    map.on('mousemove', 'polities-fill', handlePolityMouseMove);
-    map.on('mouseleave', 'polities-fill', handlePolityMouseLeave);
+    map.on('mousemove', handleCanvasMouseMove);
+    map.on('mouseout', handlePolityMouseLeave);
     map.on('click', handleMapClick);
 
     mapRef.current = map;
@@ -711,8 +922,8 @@ export default function MapCanvas({
       map.off('load', handleLoad);
       map.off('zoomend', handleZoomMove);
       map.off('moveend', handleZoomMove);
-      map.off('mousemove', 'polities-fill', handlePolityMouseMove);
-      map.off('mouseleave', 'polities-fill', handlePolityMouseLeave);
+      map.off('mousemove', handleCanvasMouseMove);
+      map.off('mouseout', handlePolityMouseLeave);
       map.off('click', handleMapClick);
 
       for (const entry of markersRef.current) {
@@ -722,9 +933,63 @@ export default function MapCanvas({
       markersRef.current = [];
       map.remove();
       mapRef.current = null;
+      xrayDataLoadedRef.current = false;
       setMapReady(false);
     };
   }, [graticulesGeoJSON]);
+
+  // Toggle Modern X-Ray overlay visibility & lazily load modern borders + cities once
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map) {
+      return undefined;
+    }
+
+    let cancelled = false;
+
+    const setXrayVisibility = (v) => {
+      for (const layerId of XRAY_LAYER_IDS) {
+        if (map.getLayer(layerId)) {
+          map.setLayoutProperty(layerId, 'visibility', v);
+        }
+      }
+    };
+
+    if (!isXrayActive) {
+      setXrayVisibility('none');
+      hoveredPolityRef.current = '';
+      return undefined;
+    }
+
+    if (xrayDataLoadedRef.current) {
+      setXrayVisibility('visible');
+      return undefined;
+    }
+
+    (async () => {
+      try {
+        const [modernBorders, modernLabels, modernCities] = await Promise.all([
+          fetchCachedGeoJSON('/data/borders/world_2010.geojson', borderGeoCache),
+          fetchCachedGeoJSON('/data/borders/labels_2010.geojson', labelGeoCache),
+          fetchCachedGeoJSON('/data/modern_cities.geojson', cityGeoCache),
+        ]);
+
+        if (cancelled || !mapRef.current) return;
+
+        map.getSource('xray-borders')?.setData(modernBorders);
+        map.getSource('xray-country-labels')?.setData(modernLabels);
+        map.getSource('xray-cities')?.setData(modernCities);
+        xrayDataLoadedRef.current = true;
+        setXrayVisibility('visible');
+      } catch (err) {
+        console.error('[MapCanvas] Failed to load Modern X-Ray overlay:', err);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [mapReady, isXrayActive]);
 
   // Swap historical borders & empire labels whenever activeSnapshot changes
   useEffect(() => {
@@ -932,13 +1197,14 @@ export default function MapCanvas({
       )}
 
       {/* Empire Hover Readout Badge (Bottom-Left) */}
-      {hoveredPolity && (
+      {hoveredPolity && (isXrayActive || !hoveredPolity.isUncharted) && (
         <div className="codex-empire-readout" role="status" aria-live="polite">
           <span
             className="codex-empire-swatch"
             style={{
-              backgroundColor:
-                EMPIRE_PALETTE[hoveredPolity.colorIndex % EMPIRE_PALETTE.length],
+              backgroundColor: hoveredPolity.isUncharted
+                ? '#DEC79B'
+                : EMPIRE_PALETTE[hoveredPolity.colorIndex % EMPIRE_PALETTE.length],
             }}
             aria-hidden="true"
           />
@@ -953,6 +1219,11 @@ export default function MapCanvas({
                   Vassal / Realm of: {hoveredPolity.subjecto}
                 </span>
               )}
+            {isXrayActive && hoveredPolity.modernName && (
+              <span className="codex-empire-xray">
+                Modern X-Ray: {hoveredPolity.modernName}
+              </span>
+            )}
           </div>
         </div>
       )}

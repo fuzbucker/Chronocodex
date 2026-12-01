@@ -159,6 +159,20 @@
   background-color: var(--vfx-gold);
 }
 
+.comic-btn.top-hud__xray-btn {
+  gap: 5px;
+  background-color: var(--bg-parchment-light);
+  color: var(--ink-black);
+  white-space: nowrap;
+}
+
+.comic-btn.top-hud__xray-btn.is-on,
+.comic-btn.top-hud__xray-btn.is-on:hover:not(:disabled) {
+  background-color: #0B65A6;
+  color: #FFFDF8;
+  box-shadow: 0 0 0 2px #7CE3FF, 4px 4px 0px var(--ink-black);
+}
+
 .top-hud__ledger-count {
   display: inline-flex;
   align-items: center;
@@ -854,7 +868,8 @@
     display: inline-flex;
   }
 
-  .top-hud__ledger-desktop {
+  .top-hud__ledger-desktop,
+  .top-hud__xray-desktop {
     display: none !important;
   }
 

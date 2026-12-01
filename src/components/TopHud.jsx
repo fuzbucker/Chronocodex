@@ -10,6 +10,7 @@ import {
   X,
   Zap,
   Filter,
+  Eye,
   ScrollText,
   ChevronDown,
   ChevronUp,
@@ -66,6 +67,8 @@ export default function TopHud({
   searchQuery,
   onSearchChange,
   onSurpriseMe,
+  isXrayActive,
+  onToggleXray,
   isLedgerOpen,
   onToggleLedger,
 }) {
@@ -138,6 +141,20 @@ export default function TopHud({
             )}
           </button>
 
+          {onToggleXray && (
+            <button
+              type="button"
+              id="chronocodex-xray-toggle-mobile"
+              className={`comic-btn comic-btn-sm top-hud__xray-btn ${isXrayActive ? 'is-on' : ''}`}
+              onClick={onToggleXray}
+              aria-pressed={Boolean(isXrayActive)}
+              title="Overlay modern country borders & major cities"
+            >
+              <Eye size={13} strokeWidth={2.5} aria-hidden="true" />
+              <span>X-RAY</span>
+            </button>
+          )}
+
           {onToggleLedger && (
             <button
               type="button"
@@ -148,7 +165,7 @@ export default function TopHud({
               title="Browse chronological list of events in the current 100-year window"
             >
               <ScrollText size={13} strokeWidth={2.4} aria-hidden="true" />
-              <span>ERA LEDGER</span>
+              <span>LEDGER</span>
               <span className="top-hud__ledger-count">{visibleEventsCount}</span>
             </button>
           )}
@@ -193,7 +210,7 @@ export default function TopHud({
         </nav>
       </div>
 
-      {/* Right: Search, Desktop Era Ledger & Time Roulette */}
+      {/* Right: Search, Modern X-Ray, Desktop Era Ledger & Time Roulette */}
       <div className="top-hud__actions">
         <div className="top-hud__search-box">
           <Search
@@ -223,6 +240,20 @@ export default function TopHud({
             </button>
           )}
         </div>
+
+        {onToggleXray && (
+          <button
+            type="button"
+            id="chronocodex-xray-toggle"
+            className={`comic-btn top-hud__xray-btn top-hud__xray-desktop ${isXrayActive ? 'is-on' : ''}`}
+            onClick={onToggleXray}
+            aria-pressed={Boolean(isXrayActive)}
+            title="Overlay modern world borders & major cities (Shortcut: X)"
+          >
+            <Eye size={15} strokeWidth={2.5} aria-hidden="true" />
+            <span>MODERN X-RAY</span>
+          </button>
+        )}
 
         {onToggleLedger && (
           <button

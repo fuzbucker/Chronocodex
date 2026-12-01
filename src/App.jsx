@@ -43,6 +43,7 @@ export default function App() {
   const [flyToTarget, setFlyToTarget] = useState(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLedgerOpen, setIsLedgerOpen] = useState(false);
+  const [isXrayActive, setIsXrayActive] = useState(false);
 
   const lastRouletteIdRef = useRef(null);
 
@@ -95,6 +96,22 @@ export default function App() {
     url.searchParams.set('year', String(selectedYear));
     window.history.replaceState(null, '', url.toString());
   }, [selectedYear]);
+
+  // Keyboard shortcut: press 'X' (outside text inputs) to toggle Modern X-Ray overlay
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) {
+        return;
+      }
+      if (e.key === 'x' || e.key === 'X') {
+        setIsXrayActive((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   // Auto time-lapse playback loop
   useEffect(() => {
@@ -292,6 +309,8 @@ export default function App() {
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         onSurpriseMe={handleSurpriseMe}
+        isXrayActive={isXrayActive}
+        onToggleXray={() => setIsXrayActive((prev) => !prev)}
         isLedgerOpen={!selectedEvent && isLedgerOpen}
         onToggleLedger={() => {
           setSelectedEvent(null);
@@ -306,6 +325,7 @@ export default function App() {
         selectedEvent={selectedEvent}
         onSelectEvent={handleSelectEvent}
         flyToTarget={flyToTarget}
+        isXrayActive={isXrayActive}
       />
 
       {isLedgerOpen && !selectedEvent && (
