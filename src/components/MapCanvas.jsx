@@ -402,6 +402,8 @@ export default function MapCanvas({
       return undefined;
     }
 
+    maplibregl.setWorkerUrl(resolveAssetUrl('/maplibre-gl-worker.mjs'));
+
     const map = new maplibregl.Map({
       container,
       style: createParchmentBaseStyle(),
