@@ -4,6 +4,7 @@ import MapCanvas from './components/MapCanvas.jsx';
 import TopHud from './components/TopHud.jsx';
 import TimeMachineBar from './components/TimeMachineBar.jsx';
 import CodexDrawer from './components/CodexDrawer.jsx';
+import PolityDrawer from './components/PolityDrawer.jsx';
 import {
   CATEGORIES,
   CATEGORY_MAP,
@@ -52,6 +53,7 @@ export default function App() {
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const [selectedPolity, setSelectedPolity] = useState(null);
   const [flyToTarget, setFlyToTarget] = useState(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLedgerOpen, setIsLedgerOpen] = useState(false);
@@ -212,6 +214,7 @@ export default function App() {
       setSelectedEvent(null);
       return;
     }
+    setSelectedPolity(null);
     setSelectedEvent(evt);
     setIsLedgerOpen(false);
     setPinnedHighlightId(null);
@@ -222,6 +225,18 @@ export default function App() {
       zoom: 5.2,
       ts: Date.now(),
     });
+  }, []);
+
+  const handleSelectPolity = useCallback((polity) => {
+    if (!polity) {
+      setSelectedPolity(null);
+      return;
+    }
+    setSelectedEvent(null);
+    setIsLedgerOpen(false);
+    setPinnedHighlightId(null);
+    setHoverHighlightIds([]);
+    setSelectedPolity(polity);
   }, []);
 
   const handleHighlightEvents = useCallback((ids, source) => {
@@ -310,6 +325,25 @@ export default function App() {
     return candidates.slice(0, 4);
   }, [selectedEvent, rawWindowEvents]);
 
+  // Compute up to 4 active-window events closest to the clicked region/polity
+  const nearbyEventsForPolity = useMemo(() => {
+    if (!selectedPolity || typeof selectedPolity.lat !== 'number' || typeof selectedPolity.lng !== 'number') {
+      return [];
+    }
+    const withDist = [];
+    for (const evt of rawWindowEvents) {
+      if (typeof evt.lat !== 'number' || typeof evt.lng !== 'number') continue;
+      const dLat = evt.lat - selectedPolity.lat;
+      const dLng = evt.lng - selectedPolity.lng;
+      const dist = Math.hypot(dLat, dLng);
+      if (dist <= 24) {
+        withDist.push({ evt, dist });
+      }
+    }
+    withDist.sort((a, b) => a.dist - b.dist || (b.evt.significance || 5) - (a.evt.significance || 5));
+    return withDist.slice(0, 4).map((x) => x.evt);
+  }, [selectedPolity, rawWindowEvents]);
+
   const { startYear, endYear } = getEventWindow(selectedYear, windowSpan);
 
   const sortedLedgerEvents = useMemo(() => {
@@ -369,9 +403,10 @@ export default function App() {
         onSurpriseMe={handleSurpriseMe}
         isXrayActive={isXrayActive}
         onToggleXray={() => setIsXrayActive((prev) => !prev)}
-        isLedgerOpen={!selectedEvent && isLedgerOpen}
+        isLedgerOpen={!selectedEvent && !selectedPolity && isLedgerOpen}
         onToggleLedger={() => {
           setSelectedEvent(null);
+          setSelectedPolity(null);
           setIsLedgerOpen((prev) => {
             if (prev) {
               setPinnedHighlightId(null);
@@ -392,9 +427,10 @@ export default function App() {
         isXrayActive={isXrayActive}
         highlightedEventIds={activeHighlightIds}
         onHighlightEvents={handleHighlightEvents}
+        onSelectPolity={handleSelectPolity}
       />
 
-      {isLedgerOpen && !selectedEvent && (
+      {isLedgerOpen && !selectedEvent && !selectedPolity && (
         <aside className="chronicle-ledger-panel" aria-label={`${windowSpan}-Year Window Event Ledger`}>
           <div className="ledger-header">
             <div>
@@ -510,6 +546,15 @@ export default function App() {
         onClose={() => setSelectedEvent(null)}
         onJumpToEventYear={handleJumpToEventYear}
         relatedEvents={relatedEvents}
+        onSelectEvent={handleSelectEvent}
+      />
+
+      <PolityDrawer
+        polity={selectedPolity}
+        selectedYear={selectedYear}
+        snapshotYear={activeSnapshot?.year || selectedYear}
+        nearbyEvents={nearbyEventsForPolity}
+        onClose={() => setSelectedPolity(null)}
         onSelectEvent={handleSelectEvent}
       />
     </main>

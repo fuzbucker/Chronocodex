@@ -404,6 +404,7 @@ export default function MapCanvas({
   isXrayActive = false,
   highlightedEventIds = [],
   onHighlightEvents,
+  onSelectPolity,
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
@@ -424,6 +425,11 @@ export default function MapCanvas({
   useEffect(() => {
     onHighlightEventsRef.current = onHighlightEvents;
   }, [onHighlightEvents]);
+
+  const onSelectPolityRef = useRef(onSelectPolity);
+  useEffect(() => {
+    onSelectPolityRef.current = onSelectPolity;
+  }, [onSelectPolity]);
 
   const [mapReady, setMapReady] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(INITIAL_VIEW.zoom);
@@ -869,6 +875,15 @@ export default function MapCanvas({
       }
 
       const histName = histProps?.name || 'Uncharted Territory';
+      const polityObj = {
+        name: histName,
+        subjecto: histProps?.subjecto || histName,
+        colorIndex: Number.isFinite(Number(histProps?.colorIndex))
+          ? Number(histProps.colorIndex)
+          : 1,
+        isUncharted: !histProps?.name,
+        modernName,
+      };
       const cacheKey = `${histName}|${modernName}`;
       if (hoveredPolityRef.current !== cacheKey) {
         hoveredPolityRef.current = cacheKey;
@@ -881,18 +896,10 @@ export default function MapCanvas({
               : 0.78
           );
         }
-        setHoveredPolity({
-          name: histName,
-          subjecto: histProps?.subjecto || histName,
-          colorIndex: Number.isFinite(Number(histProps?.colorIndex))
-            ? Number(histProps.colorIndex)
-            : 1,
-          isUncharted: !histProps?.name,
-          modernName,
-        });
+        setHoveredPolity(polityObj);
       }
       map.getCanvas().style.cursor = 'pointer';
-      return true;
+      return polityObj;
     };
 
     const handleCanvasMouseMove = (e) => {
@@ -920,8 +927,17 @@ export default function MapCanvas({
     };
 
     const handleMapClick = (e) => {
-      if (!inspectMapPoint(e.point)) {
+      const hit = inspectMapPoint(e.point);
+      if (!hit) {
         handlePolityMouseLeave();
+        return;
+      }
+      if (!hit.isUncharted && onSelectPolityRef.current) {
+        onSelectPolityRef.current({
+          ...hit,
+          lat: e.lngLat?.lat ?? 0,
+          lng: e.lngLat?.lng ?? 0,
+        });
       }
     };
 

@@ -1,0 +1,906 @@
+/* ==========================================================================
+   ChronoCodex — PolityDrawer Component Stylesheet
+   "Da Vinci Codex Folio × Viewtiful Comic Issue"
+   Pure Vanilla CSS using shared tokens from tokens.css & codex-comic.css
+   ========================================================================== */
+
+.polity-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-drawer) - 1);
+  background: radial-gradient(
+    circle at 75% 45%,
+    rgba(20, 17, 15, 0.14) 0%,
+    rgba(20, 17, 15, 0.34) 100%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms var(--ease-snap);
+}
+
+.polity-drawer-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Main Sliding Folio Drawer */
+.polity-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--drawer-width);
+  max-width: 100vw;
+  z-index: var(--z-drawer);
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-parchment-light);
+  background-image:
+    /* Ruled Renaissance marginalia ledger lines */
+    linear-gradient(
+      to bottom,
+      transparent 31px,
+      rgba(74, 55, 40, 0.075) 32px
+    ),
+    /* Vertical red-ochre codex margin rule */
+    linear-gradient(
+      to right,
+      transparent 22px,
+      rgba(140, 45, 25, 0.14) 22px,
+      rgba(140, 45, 25, 0.14) 23px,
+      transparent 23px
+    ),
+    /* Warm aged parchment vignette */
+    radial-gradient(
+      ellipse at 45% 30%,
+      rgba(248, 240, 223, 0.96) 35%,
+      rgba(222, 199, 155, 0.72) 100%
+    );
+  background-size: 100% 32px, 100% 100%, 100% 100%;
+  border-left: var(--border-ink-lg);
+  box-shadow: -8px 0 0 #14110F, -18px 0 38px rgba(20, 17, 15, 0.36);
+  color: var(--ink-black);
+  transform: translateX(calc(100% + 14px));
+  transition: transform 280ms var(--ease-snap);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.polity-drawer.is-open {
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+/* Subtle halftone ink grain along outer margin */
+.polity-drawer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(
+    var(--ink-black) 0.9px,
+    transparent 1px
+  );
+  background-size: 7px 7px;
+  opacity: 0.032;
+  z-index: 0;
+}
+
+/* ==========================================================================
+   Top Sticky Codex Folio Masthead
+   ========================================================================== */
+
+.polity-drawer-masthead {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 10px 16px 10px 28px;
+  background-color: var(--bg-parchment);
+  border-bottom: var(--border-ink);
+  box-shadow: 0 3px 0 rgba(20, 17, 15, 0.14);
+}
+
+.polity-drawer-masthead-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.polity-drawer-issue-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  background-color: var(--ink-black);
+  color: var(--vfx-gold);
+  font-family: var(--font-comic);
+  font-size: 0.85rem;
+  letter-spacing: 0.07em;
+  transform: skewX(-8deg);
+  border: 2px solid var(--ink-black);
+  box-shadow: 2px 2px 0 var(--vfx-cobalt);
+  white-space: nowrap;
+}
+
+.polity-drawer-issue-tag > span {
+  transform: skewX(8deg);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.polity-drawer-era-stamp {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  background-color: var(--vfx-crimson);
+  color: #FFFDF8;
+  font-family: var(--font-comic);
+  font-size: 0.88rem;
+  letter-spacing: 0.05em;
+  border: 2px solid var(--ink-black);
+  border-radius: var(--radius-xs);
+  box-shadow: 2px 2px 0 var(--ink-black);
+  transform: skewX(-8deg);
+  white-space: nowrap;
+}
+
+.polity-drawer-era-stamp > span {
+  transform: skewX(8deg);
+}
+
+.polity-drawer-close-btn {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: var(--radius-xs);
+  background-color: var(--bg-parchment-light);
+}
+
+.polity-drawer-close-btn:hover:not(:disabled) {
+  background-color: var(--vfx-crimson);
+  color: #FFFDF8;
+}
+
+/* ==========================================================================
+   Scrollable Folio Content Area
+   ========================================================================== */
+
+.polity-drawer-body {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 16px 18px 28px 28px;
+}
+
+/* ==========================================================================
+   Hero Header, Territory Swatch Banner & Blueprint Modern X-Ray Pill
+   ========================================================================== */
+
+.polity-hero {
+  position: relative;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 2px dashed rgba(74, 55, 40, 0.45);
+}
+
+.polity-compass-watermark {
+  position: absolute;
+  top: -8px;
+  right: -4px;
+  width: 110px;
+  height: 110px;
+  color: var(--ink-sepia);
+  opacity: 0.13;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.polity-swatch-banner {
+  position: relative;
+  z-index: 1;
+  padding: 14px 14px 13px 14px;
+  border: var(--border-ink);
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-comic);
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+/* Subtle halftone texture over territory swatch banner */
+.polity-swatch-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(
+    var(--ink-black) 1.15px,
+    transparent 1.25px
+  );
+  background-size: 6px 6px;
+  opacity: 0.085;
+  z-index: 0;
+}
+
+.polity-swatch-banner-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.polity-crest-medallion {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--bg-parchment-light);
+  color: var(--ink-black);
+  border: 2.5px solid var(--ink-black);
+  border-radius: var(--radius-xs);
+  box-shadow: 2px 2px 0 var(--ink-black);
+  transform: rotate(-3deg);
+}
+
+.polity-swatch-titles {
+  min-width: 0;
+  flex: 1;
+}
+
+.polity-hero-title {
+  margin: 0;
+  font-family: var(--font-codex);
+  font-size: clamp(1.32rem, 2.2vw, 1.66rem);
+  font-weight: 800;
+  line-height: 1.16;
+  word-break: break-word;
+}
+
+.polity-hero-title.is-light-fg {
+  color: #FFFDF8;
+  text-shadow: 2px 2px 0 #14110F;
+}
+
+.polity-hero-title.is-dark-fg {
+  color: #14110F;
+  text-shadow: 1px 1px 0 rgba(255, 253, 248, 0.72);
+}
+
+.polity-map-alias-note {
+  margin-top: 3px;
+  font-family: var(--font-marginalia);
+  font-style: italic;
+  font-size: var(--text-xs);
+  opacity: 0.92;
+}
+
+.polity-map-alias-note.is-light-fg {
+  color: #FFFDF8;
+  text-shadow: 1px 1px 0 #14110F;
+}
+
+.polity-map-alias-note.is-dark-fg {
+  color: #14110F;
+}
+
+.polity-banner-pills {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.polity-subjecto-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  background-color: var(--bg-parchment-light);
+  color: var(--ink-black);
+  border: 2px solid var(--ink-black);
+  border-radius: var(--radius-xs);
+  box-shadow: 2px 2px 0 var(--ink-black);
+  font-family: var(--font-ui);
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* Blueprint Modern X-Ray Pill */
+.polity-xray-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background-color: #144D7A;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.11) 1px, transparent 1px);
+  background-size: 8px 8px;
+  color: #F4FAFF;
+  border: 2px solid var(--ink-black);
+  border-radius: var(--radius-pill);
+  box-shadow: 2px 2px 0 var(--ink-black);
+  font-family: var(--font-ui);
+  font-size: 0.73rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+}
+
+.polity-meta-row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.polity-snapshot-ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-marginalia);
+  font-style: italic;
+  font-size: var(--text-xs);
+  color: var(--ink-sepia);
+}
+
+.polity-coords {
+  font-family: var(--font-marginalia);
+  font-style: italic;
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+  padding: 1px 6px;
+  background-color: rgba(222, 199, 155, 0.45);
+  border: 1px solid rgba(74, 55, 40, 0.35);
+  border-radius: var(--radius-xs);
+}
+
+/* ==========================================================================
+   Archival Illustration Frame (Wikipedia Image / Heraldic Shield / Loader)
+   ========================================================================== */
+
+.polity-plate-frame {
+  position: relative;
+  margin: 0 0 16px 0;
+  padding: 8px;
+  background-color: var(--bg-parchment);
+  border: var(--border-ink);
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-comic);
+}
+
+.polity-plate-corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  z-index: 3;
+  pointer-events: none;
+  border-color: var(--ink-black);
+  border-style: solid;
+}
+
+.polity-plate-corner--tl {
+  top: 3px;
+  left: 3px;
+  border-width: 3px 0 0 3px;
+}
+
+.polity-plate-corner--tr {
+  top: 3px;
+  right: 3px;
+  border-width: 3px 3px 0 0;
+}
+
+.polity-plate-corner--bl {
+  bottom: 3px;
+  left: 3px;
+  border-width: 0 0 3px 3px;
+}
+
+.polity-plate-corner--br {
+  bottom: 3px;
+  right: 3px;
+  border-width: 0 3px 3px 0;
+}
+
+.polity-plate-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  min-height: 185px;
+  max-height: 245px;
+  overflow: hidden;
+  background-color: var(--bg-parchment-deep);
+  border: 2px solid var(--ink-black);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.polity-plate-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 25%;
+  display: block;
+  filter: sepia(0.14) contrast(1.04);
+  transition: transform 280ms var(--ease-snap);
+}
+
+.polity-plate-frame:hover .polity-plate-img {
+  transform: scale(1.02);
+}
+
+.polity-plate-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 4px 2px 4px;
+  font-family: var(--font-marginalia);
+  font-style: italic;
+  font-size: var(--text-xs);
+  color: var(--ink-sepia);
+  line-height: 1.3;
+}
+
+.polity-plate-caption-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.polity-plate-source-tag {
+  flex-shrink: 0;
+  font-family: var(--font-ui);
+  font-style: normal;
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 1px 6px;
+  background-color: var(--bg-parchment-light);
+  border: 1.5px solid var(--ink-black);
+  color: var(--ink-black);
+}
+
+.polity-plate-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  background: radial-gradient(
+    circle at center,
+    var(--bg-parchment-light) 0%,
+    var(--bg-parchment-deep) 100%
+  );
+  color: var(--ink-sepia);
+}
+
+.polity-plate-loader-label {
+  font-family: var(--font-marginalia);
+  font-style: italic;
+  font-size: var(--text-xs);
+  letter-spacing: 0.03em;
+  color: var(--ink-sepia);
+}
+
+/* Custom Da Vinci Heraldic Cartography Shield Plate */
+.polity-shield-plate {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background-color: var(--bg-parchment-light);
+  background-image:
+    radial-gradient(circle at 50% 48%, rgba(255, 253, 248, 0.78) 0%, rgba(222, 199, 155, 0.7) 100%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(74, 55, 40, 0.045) 0px,
+      rgba(74, 55, 40, 0.045) 1px,
+      transparent 1px,
+      transparent 8px
+    );
+}
+
+.polity-shield-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.polity-shield-label {
+  position: absolute;
+  bottom: 8px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 9px;
+  background-color: rgba(248, 240, 223, 0.94);
+  border: 1.5px solid var(--ink-black);
+  box-shadow: 2px 2px 0 var(--ink-black);
+  font-family: var(--font-codex);
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-black);
+}
+
+.polity-shield-label-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.polity-shield-label-era {
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   People & Culture Codex Chapters + Archival Extract + Offline Fallback
+   ========================================================================== */
+
+.polity-lead-subtitle {
+  margin: 0 0 14px 0;
+  padding: 10px 13px;
+  background-color: rgba(255, 253, 248, 0.76);
+  border-left: 5px solid var(--vfx-cobalt);
+  border-top: 1.5px solid rgba(74, 55, 40, 0.35);
+  border-right: 1.5px solid rgba(74, 55, 40, 0.35);
+  border-bottom: 1.5px solid rgba(74, 55, 40, 0.35);
+  font-family: var(--font-reading);
+  font-size: 1.06rem;
+  font-weight: 600;
+  font-style: italic;
+  line-height: 1.45;
+  color: var(--ink-black);
+}
+
+.polity-chapters {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.polity-chapter {
+  position: relative;
+  padding: 12px 14px;
+  background-color: rgba(248, 240, 223, 0.9);
+  border: 2px solid var(--ink-black);
+  border-radius: var(--radius-xs);
+  box-shadow: 3px 3px 0 rgba(20, 17, 15, 0.85);
+}
+
+.polity-chapter-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(74, 55, 40, 0.3);
+}
+
+.polity-chapter-roman {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 6px;
+  background-color: var(--ink-black);
+  color: var(--bg-parchment-light);
+  font-family: var(--font-codex);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.polity-chapter-title {
+  margin: 0;
+  font-family: var(--font-codex);
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-sepia);
+}
+
+.polity-chapter-prose {
+  margin: 0;
+  font-family: var(--font-reading);
+  font-size: 1.04rem;
+  line-height: 1.58;
+  color: var(--ink-black);
+}
+
+/* Framed "From the Historical Archives" Box */
+.polity-archive-box {
+  margin-bottom: 18px;
+  background-color: var(--bg-parchment);
+  border: var(--border-ink);
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-comic-sm);
+  overflow: hidden;
+}
+
+.polity-archive-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 14px;
+  background-color: var(--bg-parchment-deep);
+  border-bottom: 2px solid var(--ink-black);
+  color: var(--ink-black);
+}
+
+.polity-archive-header-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-codex);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.polity-archive-content {
+  padding: 12px 14px 14px 14px;
+}
+
+.polity-archive-extract {
+  margin: 0 0 12px 0;
+  font-family: var(--font-reading);
+  font-size: 0.99rem;
+  line-height: 1.56;
+  color: var(--ink-sepia);
+}
+
+.polity-archive-link-wrap {
+  margin-bottom: 18px;
+}
+
+.polity-archive-link {
+  width: 100%;
+  justify-content: center;
+}
+
+/* Loading prose card & Cartographic Era Fallback Note */
+.polity-loading-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 14px;
+  margin-bottom: 18px;
+  background-color: rgba(248, 240, 223, 0.86);
+  border: 2px dashed rgba(74, 55, 40, 0.55);
+  border-radius: var(--radius-xs);
+  font-family: var(--font-marginalia);
+  font-style: italic;
+  font-size: var(--text-sm);
+  color: var(--ink-sepia);
+}
+
+.polity-fallback-note {
+  padding: 14px;
+  margin-bottom: 18px;
+  background-color: rgba(248, 240, 223, 0.92);
+  border: 2px solid var(--ink-black);
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-comic-sm);
+}
+
+.polity-fallback-note-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 7px 0;
+  font-family: var(--font-codex);
+  font-size: 0.86rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-sepia);
+}
+
+.polity-fallback-note-text {
+  margin: 0 0 12px 0;
+  font-family: var(--font-reading);
+  font-size: 1.02rem;
+  line-height: 1.56;
+  color: var(--ink-black);
+}
+
+/* ==========================================================================
+   Nearby Events Strip (nearbyEvents)
+   ========================================================================== */
+
+.polity-nearby-section {
+  padding-top: 14px;
+  border-top: 2px dashed rgba(74, 55, 40, 0.48);
+}
+
+.polity-nearby-heading {
+  margin: 0 0 10px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-codex);
+  font-size: 0.84rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-sepia);
+}
+
+.polity-nearby-count {
+  font-family: var(--font-comic);
+  font-size: 0.86rem;
+  padding: 1px 7px;
+  background-color: var(--vfx-gold);
+  color: var(--ink-black);
+  border: 1.5px solid var(--ink-black);
+}
+
+.polity-nearby-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 9px;
+}
+
+.polity-nearby-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  background-color: var(--bg-parchment-light);
+  border: 2.5px solid var(--ink-black);
+  border-radius: var(--radius-xs);
+  box-shadow: 3px 3px 0 var(--ink-black);
+  text-align: left;
+  color: var(--ink-black);
+  cursor: pointer;
+  transition:
+    transform 120ms var(--ease-snap),
+    box-shadow 120ms var(--ease-snap),
+    background-color 120ms ease;
+}
+
+.polity-nearby-card:hover {
+  background-color: #FFFFFF;
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--ink-black);
+}
+
+.polity-nearby-card:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--ink-black);
+}
+
+.polity-nearby-card:focus-visible {
+  outline: 3px solid var(--vfx-cobalt);
+  outline-offset: 2px;
+}
+
+.polity-nearby-card-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.polity-nearby-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-sepia);
+}
+
+.polity-nearby-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink-black);
+  flex-shrink: 0;
+}
+
+.polity-nearby-year {
+  font-family: var(--font-comic);
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-black);
+}
+
+.polity-nearby-location {
+  font-family: var(--font-marginalia);
+  font-style: italic;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.polity-nearby-title {
+  font-family: var(--font-codex);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink-black);
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.polity-nearby-arrow {
+  flex-shrink: 0;
+  color: var(--ink-black);
+}
+
+/* ==========================================================================
+   Responsive Adjustments
+   ========================================================================== */
+
+@media (max-width: 768px) {
+  .polity-drawer {
+    border-left-width: 3px;
+    box-shadow: none;
+  }
+
+  .polity-drawer-masthead {
+    padding: 10px 12px 10px 24px;
+  }
+
+  .polity-drawer-body {
+    padding: 14px 14px 28px 24px;
+  }
+
+  .polity-plate-viewport {
+    min-height: 165px;
+    max-height: 215px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .polity-drawer,
+  .polity-drawer-backdrop,
+  .polity-plate-img,
+  .polity-nearby-card {
+    transition: none !important;
+  }
+}
