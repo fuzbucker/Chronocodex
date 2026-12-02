@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { Crosshair, X } from 'lucide-react';
 import MapCanvas from './components/MapCanvas.jsx';
 import TopHud from './components/TopHud.jsx';
 import TimeMachineBar from './components/TimeMachineBar.jsx';
@@ -12,7 +12,6 @@ import {
   clampWindowSpan,
   clampYear,
   filterEventsForWindow,
-  formatYearAD,
   getEventWindow,
   resolveAssetUrl,
   resolveSnapshot,
@@ -57,8 +56,11 @@ export default function App() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLedgerOpen, setIsLedgerOpen] = useState(false);
   const [isXrayActive, setIsXrayActive] = useState(false);
+  const [hoverHighlightIds, setHoverHighlightIds] = useState([]);
+  const [pinnedHighlightId, setPinnedHighlightId] = useState(null);
 
   const lastRouletteIdRef = useRef(null);
+  const ledgerItemRefs = useRef(new Map());
 
   // Load borders manifest and historical events archive on mount
   useEffect(() => {
@@ -212,6 +214,8 @@ export default function App() {
     }
     setSelectedEvent(evt);
     setIsLedgerOpen(false);
+    setPinnedHighlightId(null);
+    setHoverHighlightIds([]);
     setFlyToTarget({
       lat: evt.lat,
       lng: evt.lng,
@@ -219,6 +223,37 @@ export default function App() {
       ts: Date.now(),
     });
   }, []);
+
+  const handleHighlightEvents = useCallback((ids, source) => {
+    const nextIds = Array.isArray(ids) ? ids : [];
+    setHoverHighlightIds(nextIds);
+    if (source === 'map' && nextIds.length > 0) {
+      const targetEl = ledgerItemRefs.current.get(nextIds[0]);
+      if (targetEl && typeof targetEl.scrollIntoView === 'function') {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+  }, []);
+
+  const handleLocateLedgerEvent = useCallback((evt) => {
+    if (!evt) return;
+    setPinnedHighlightId((prev) => (prev === evt.id ? null : evt.id));
+    setFlyToTarget({
+      lat: evt.lat,
+      lng: evt.lng,
+      zoom: 4.5,
+      ts: Date.now(),
+    });
+  }, []);
+
+  const activeHighlightIds = useMemo(() => {
+    if (!isLedgerOpen || selectedEvent) return [];
+    const combined = new Set(hoverHighlightIds);
+    if (pinnedHighlightId) {
+      combined.add(pinnedHighlightId);
+    }
+    return Array.from(combined);
+  }, [isLedgerOpen, selectedEvent, hoverHighlightIds, pinnedHighlightId]);
 
   const handleJumpToEventYear = useCallback((year) => {
     setIsPlaying(false);
@@ -337,7 +372,13 @@ export default function App() {
         isLedgerOpen={!selectedEvent && isLedgerOpen}
         onToggleLedger={() => {
           setSelectedEvent(null);
-          setIsLedgerOpen((prev) => !prev);
+          setIsLedgerOpen((prev) => {
+            if (prev) {
+              setPinnedHighlightId(null);
+              setHoverHighlightIds([]);
+            }
+            return !prev;
+          });
         }}
       />
 
@@ -349,6 +390,8 @@ export default function App() {
         onSelectEvent={handleSelectEvent}
         flyToTarget={flyToTarget}
         isXrayActive={isXrayActive}
+        highlightedEventIds={activeHighlightIds}
+        onHighlightEvents={handleHighlightEvents}
       />
 
       {isLedgerOpen && !selectedEvent && (
@@ -359,13 +402,17 @@ export default function App() {
                 CHRONICLE: {startYear} AD – {endYear} AD
               </div>
               <div className="ledger-header-sub">
-                {visibleEvents.length} recorded events ({windowSpan}-year window leading up to {formatYearAD(selectedYear)})
+                {visibleEvents.length} events • hover or tap crosshair to spotlight on map
               </div>
             </div>
             <button
               type="button"
               className="ledger-close-btn"
-              onClick={() => setIsLedgerOpen(false)}
+              onClick={() => {
+                setIsLedgerOpen(false);
+                setPinnedHighlightId(null);
+                setHoverHighlightIds([]);
+              }}
               aria-label="Close Era Ledger"
             >
               <X size={15} />
@@ -379,29 +426,67 @@ export default function App() {
             ) : (
               sortedLedgerEvents.map((evt) => {
                 const cat = CATEGORY_MAP[evt.category] || CATEGORIES[0];
+                const isHighlighted = activeHighlightIds.includes(evt.id);
+                const isPinned = pinnedHighlightId === evt.id;
                 return (
-                  <button
+                  <div
                     key={evt.id}
-                    type="button"
-                    className={`ledger-item ${selectedEvent?.id === evt.id ? 'is-selected' : ''}`}
-                    onClick={() => handleSelectEvent(evt)}
+                    ref={(node) => {
+                      if (node) ledgerItemRefs.current.set(evt.id, node);
+                      else ledgerItemRefs.current.delete(evt.id);
+                    }}
+                    className={`ledger-item-row ${isHighlighted ? 'is-highlighted' : ''} ${
+                      selectedEvent?.id === evt.id ? 'is-selected' : ''
+                    }`}
+                    onMouseEnter={() => handleHighlightEvents([evt.id], 'ledger')}
+                    onMouseLeave={() => handleHighlightEvents([], 'ledger')}
                   >
-                    <span
-                      className="ledger-item-year"
-                      style={{
-                        backgroundColor: cat.color,
-                        color: evt.category === 'politics' ? '#14110F' : '#FFFDF8',
-                      }}
+                    <button
+                      type="button"
+                      className="ledger-item-main"
+                      onClick={() => handleSelectEvent(evt)}
+                      onFocus={() => handleHighlightEvents([evt.id], 'ledger')}
+                      onBlur={() => handleHighlightEvents([], 'ledger')}
                     >
-                      {evt.year} AD
-                    </span>
-                    <div className="ledger-item-body">
-                      <div className="ledger-item-title">{evt.title}</div>
-                      <div className="ledger-item-loc">
-                        {evt.locationName} • {cat.shortLabel}
+                      <span
+                        className="ledger-item-year"
+                        style={{
+                          backgroundColor: cat.color,
+                          color: evt.category === 'politics' ? '#14110F' : '#FFFDF8',
+                        }}
+                      >
+                        {evt.year} AD
+                      </span>
+                      <div className="ledger-item-body">
+                        <div className="ledger-item-title">
+                          {evt.title}
+                          {isHighlighted && (
+                            <span className="ledger-item-beacon">ON MAP</span>
+                          )}
+                        </div>
+                        <div className="ledger-item-loc">
+                          {evt.locationName} • {cat.shortLabel}
+                        </div>
                       </div>
-                    </div>
-                  </button>
+                    </button>
+                    <button
+                      type="button"
+                      className={`ledger-locate-btn ${isPinned ? 'is-pinned' : ''}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleLocateLedgerEvent(evt);
+                      }}
+                      title={
+                        isPinned
+                          ? 'Clear spotlight on map'
+                          : 'Spotlight & pan to this marker on the map'
+                      }
+                      aria-label={`Spotlight ${evt.title} on map`}
+                      aria-pressed={isPinned}
+                    >
+                      <Crosshair size={15} strokeWidth={2.5} aria-hidden="true" />
+                    </button>
+                  </div>
                 );
               })
             )}

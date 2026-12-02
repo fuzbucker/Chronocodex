@@ -228,25 +228,42 @@ body,
   gap: 6px;
 }
 
-.ledger-item {
+.ledger-item-row {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  align-items: stretch;
+  gap: 6px;
   width: 100%;
-  text-align: left;
-  padding: 8px 10px;
   background: var(--bg-parchment);
   border: 2px solid var(--ink-black);
   box-shadow: 2px 2px 0 var(--ink-black);
-  cursor: pointer;
-  transition: transform 0.12s ease, background-color 0.12s ease;
+  transition: transform 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
 }
 
-.ledger-item:hover,
-.ledger-item.is-selected {
+.ledger-item-row:hover,
+.ledger-item-row.is-selected {
   background: #FFF9EB;
   transform: translate(-1px, -1px);
   box-shadow: 4px 4px 0 var(--ink-black);
+}
+
+.ledger-item-row.is-highlighted {
+  background: #FFF4CC;
+  border: 3px solid var(--vfx-crimson);
+  box-shadow: 0 0 0 2px var(--vfx-gold), 4px 4px 0 var(--ink-black);
+  transform: translate(-2px, -1px);
+}
+
+.ledger-item-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  padding: 8px 6px 8px 10px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
 }
 
 .ledger-item-year {
@@ -272,6 +289,25 @@ body,
   line-height: 1.25;
 }
 
+.ledger-item-row.is-highlighted .ledger-item-title {
+  font-weight: 800;
+}
+
+.ledger-item-beacon {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 5px;
+  vertical-align: middle;
+  background: var(--vfx-crimson);
+  color: #FFFDF8;
+  border: 1.5px solid var(--ink-black);
+  border-radius: 2px;
+  font-family: var(--font-ui);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
 .ledger-item-loc {
   font-family: var(--font-marginalia);
   font-style: italic;
@@ -280,12 +316,36 @@ body,
   margin-top: 2px;
 }
 
+.ledger-locate-btn {
+  flex-shrink: 0;
+  width: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-parchment-light);
+  color: var(--ink-sepia);
+  border: none;
+  border-left: 2px solid var(--ink-black);
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.ledger-locate-btn:hover {
+  background: var(--vfx-gold);
+  color: var(--ink-black);
+}
+
+.ledger-locate-btn.is-pinned {
+  background: var(--vfx-crimson);
+  color: #FFFDF8;
+}
+
 @media (max-width: 768px) {
   .chronicle-ledger-panel {
     right: 10px;
     left: 10px;
     top: 158px;
     width: auto;
-    max-height: calc(100dvh - var(--timeline-height) - 174px);
+    max-height: 36dvh;
   }
 }

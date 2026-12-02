@@ -107,6 +107,47 @@
   box-shadow: 0 0 0 3px var(--vfx-crimson), 4px 4px 0px var(--ink-black);
 }
 
+/* Bi-directional Era Ledger <-> Map Marker Spotlight */
+.maplibregl-marker.is-ledger-highlighted {
+  z-index: 45 !important;
+}
+
+.maplibregl-marker.is-ledger-highlighted .vfx-burst-pin,
+.maplibregl-marker.is-ledger-highlighted .vfx-cluster-badge {
+  transform: scale(1.32);
+  box-shadow:
+    0 0 0 3px var(--ink-black),
+    0 0 0 7px var(--vfx-gold),
+    0 0 0 10px var(--vfx-crimson),
+    6px 6px 0px var(--ink-black);
+  animation: ledgerBeaconPulse 1.15s ease-in-out infinite;
+}
+
+.maplibregl-marker.is-ledger-highlighted .vfx-burst-pin::before {
+  opacity: 1;
+  transform: rotate(45deg) scale(1.16);
+}
+
+.maplibregl-marker.is-ledger-highlighted .codex-pin-tooltip {
+  display: block;
+  opacity: 1;
+  transform: translateX(-50%) translateY(-4px);
+  border: 2.5px solid var(--vfx-crimson);
+  background-color: #FFFDF8;
+  box-shadow: 4px 4px 0 var(--ink-black);
+  z-index: 50;
+}
+
+@keyframes ledgerBeaconPulse {
+  0%,
+  100% {
+    transform: scale(1.26);
+  }
+  50% {
+    transform: scale(1.38);
+  }
+}
+
 /* ==========================================================================
    Empire Hover Readout (Bottom-Left Da Vinci × Comic Badge)
    ========================================================================== */

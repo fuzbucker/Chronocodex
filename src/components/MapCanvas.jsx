@@ -318,6 +318,7 @@ function computePinClusters(events, zoom, selectedEventId) {
         count: remaining.length,
         topCategory: topEvent.category || 'politics',
         topTitle: topEvent.title,
+        eventIds: remaining.map((e) => e.id),
       });
     }
   }
@@ -328,13 +329,17 @@ function computePinClusters(events, zoom, selectedEventId) {
 /**
  * Pure React content rendered inside a MapLibre Marker DOM root.
  */
-function EventPinContent({ event, isSelected, onSelect }) {
+function EventPinContent({ event, isSelected, onSelect, onHoverChange }) {
   const Icon = CATEGORY_ICON_MAP[event.category] || Compass;
   const isMajor = (event.significance || 0) >= 9;
   const yearLabel = event.dateDisplay || formatYearAD(event.year);
 
   return (
-    <div className={`codex-pin-wrapper${isSelected ? ' is-selected' : ''}`}>
+    <div
+      className={`codex-pin-wrapper${isSelected ? ' is-selected' : ''}`}
+      onMouseEnter={() => onHoverChange?.([event.id])}
+      onMouseLeave={() => onHoverChange?.([])}
+    >
       <button
         type="button"
         className={`vfx-burst-pin${isMajor ? ' is-major' : ''}${isSelected ? ' is-selected' : ''}`}
@@ -358,14 +363,18 @@ function EventPinContent({ event, isSelected, onSelect }) {
 /**
  * Pure React content rendered inside a MapLibre Cluster Marker DOM root.
  */
-function ClusterBadgeContent({ count, topCategory, topTitle, onZoomCluster }) {
+function ClusterBadgeContent({ count, topCategory, topTitle, eventIds, onZoomCluster, onHoverChange }) {
   const catMeta = CATEGORY_MAP[topCategory];
   const bgColor = catMeta?.color || '#F2A900';
   const textColor =
     topCategory === 'politics' || !catMeta ? '#14110F' : '#FFFDF8';
 
   return (
-    <div className="codex-pin-wrapper">
+    <div
+      className="codex-pin-wrapper"
+      onMouseEnter={() => onHoverChange?.(eventIds || [])}
+      onMouseLeave={() => onHoverChange?.([])}
+    >
       <button
         type="button"
         className="vfx-cluster-badge"
@@ -393,6 +402,8 @@ export default function MapCanvas({
   onSelectEvent,
   flyToTarget,
   isXrayActive = false,
+  highlightedEventIds = [],
+  onHighlightEvents,
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
@@ -408,6 +419,11 @@ export default function MapCanvas({
   useEffect(() => {
     onSelectEventRef.current = onSelectEvent;
   }, [onSelectEvent]);
+
+  const onHighlightEventsRef = useRef(onHighlightEvents);
+  useEffect(() => {
+    onHighlightEventsRef.current = onHighlightEvents;
+  }, [onHighlightEvents]);
 
   const [mapReady, setMapReady] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(INITIAL_VIEW.zoom);
@@ -1089,6 +1105,7 @@ export default function MapCanvas({
             event={item.event}
             isSelected={isSelected}
             onSelect={(evt) => onSelectEventRef.current?.(evt)}
+            onHoverChange={(ids) => onHighlightEventsRef.current?.(ids, 'map')}
           />
         );
       } else {
@@ -1097,6 +1114,8 @@ export default function MapCanvas({
             count={item.count}
             topCategory={item.topCategory}
             topTitle={item.topTitle}
+            eventIds={item.eventIds}
+            onHoverChange={(ids) => onHighlightEventsRef.current?.(ids, 'map')}
             onZoomCluster={() => {
               const targetZoom = Math.min(8.5, map.getZoom() + 2.2);
               map.easeTo({
@@ -1116,7 +1135,12 @@ export default function MapCanvas({
         .setLngLat([item.lng, item.lat])
         .addTo(map);
 
-      nextEntries.push({ marker, root });
+      nextEntries.push({
+        marker,
+        root,
+        el,
+        eventIds: item.type === 'pin' ? [item.event.id] : item.eventIds || [],
+      });
     }
 
     markersRef.current = nextEntries;
@@ -1128,6 +1152,17 @@ export default function MapCanvas({
       }
     };
   }, [mapReady, clusteredItems, selectedEvent?.id]);
+
+  // Zero-flicker spotlight sync between Era Ledger and Map Markers (works for pins & clusters)
+  useEffect(() => {
+    const highlightSet = new Set(highlightedEventIds || []);
+    for (const entry of markersRef.current) {
+      const matched =
+        highlightSet.size > 0 &&
+        entry.eventIds.some((id) => highlightSet.has(id));
+      entry.el.classList.toggle('is-ledger-highlighted', matched);
+    }
+  }, [highlightedEventIds, clusteredItems]);
 
   // Watch flyToTarget prop and smoothly animate camera
   useEffect(() => {
