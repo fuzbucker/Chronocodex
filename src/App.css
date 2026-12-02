@@ -276,6 +276,35 @@ body,
   border: 1.5px solid var(--ink-black);
 }
 
+.ledger-item-year.is-past-window {
+  background-image: radial-gradient(rgba(20, 17, 15, 0.34) 1.2px, transparent 1.3px);
+  background-size: 4px 4px;
+  filter: saturate(0.32) brightness(1.06);
+  opacity: 0.82;
+}
+
+.ledger-item-row:hover .ledger-item-year.is-past-window,
+.ledger-item-row.is-highlighted .ledger-item-year.is-past-window {
+  background-image: none;
+  filter: none;
+  opacity: 1;
+}
+
+.ledger-item-now-pill {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 5px;
+  vertical-align: middle;
+  background: var(--vfx-gold);
+  color: var(--ink-black);
+  border: 1.5px solid var(--ink-black);
+  border-radius: 2px;
+  font-family: var(--font-ui);
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
 .ledger-item-body {
   min-width: 0;
   flex: 1;

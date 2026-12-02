@@ -107,6 +107,43 @@
   box-shadow: 0 0 0 3px var(--vfx-crimson), 4px 4px 0px var(--ink-black);
 }
 
+/* Temporal Differentiation: Exact Selected Year (Full Color) vs Past Window (Half-Toned) */
+.maplibregl-marker.is-past-window-marker {
+  z-index: 4;
+}
+
+.maplibregl-marker.is-current-year-marker {
+  z-index: 18;
+}
+
+.vfx-burst-pin.is-past-window,
+.vfx-cluster-badge.is-past-window {
+  background-image: radial-gradient(rgba(20, 17, 15, 0.36) 1.35px, transparent 1.45px);
+  background-size: 4.5px 4.5px;
+  filter: saturate(0.28) brightness(1.06) contrast(0.92);
+  opacity: 0.78;
+  box-shadow: 2px 2px 0px rgba(20, 17, 15, 0.75);
+}
+
+.vfx-burst-pin.is-past-window:hover,
+.vfx-burst-pin.is-past-window.is-selected,
+.vfx-cluster-badge.is-past-window:hover,
+.maplibregl-marker.is-ledger-highlighted .vfx-burst-pin.is-past-window,
+.maplibregl-marker.is-ledger-highlighted .vfx-cluster-badge.is-past-window {
+  background-image: none;
+  filter: none;
+  opacity: 1;
+}
+
+.vfx-burst-pin.is-current-year,
+.vfx-cluster-badge.is-current-year {
+  filter: none;
+  opacity: 1;
+  box-shadow:
+    0 0 0 2.5px var(--vfx-gold),
+    4px 4px 0px var(--ink-black);
+}
+
 /* Bi-directional Era Ledger <-> Map Marker Spotlight */
 .maplibregl-marker.is-ledger-highlighted {
   z-index: 45 !important;

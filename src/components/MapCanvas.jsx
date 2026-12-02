@@ -187,7 +187,7 @@ function createParchmentBaseStyle() {
  * Cluster events spatially when zoom < 5.5, and spiral-offset overlapping
  * coordinates when zoom >= 5.5 so every historical pin remains clickable.
  */
-function computePinClusters(events, zoom, selectedEventId) {
+function computePinClusters(events, zoom, selectedEventId, selectedYear) {
   if (!Array.isArray(events) || events.length === 0) {
     return [];
   }
@@ -311,10 +311,17 @@ function computePinClusters(events, zoom, selectedEventId) {
       let sumLat = 0;
       let sumLng = 0;
       let topEvent = remaining[0];
+      let hasCurrentYear = false;
       for (const evt of remaining) {
         sumLat += evt.lat;
         sumLng += evt.lng;
-        if ((evt.significance || 5) > (topEvent.significance || 5)) {
+        const isCurr = evt.year === selectedYear;
+        if (isCurr) hasCurrentYear = true;
+        const topIsCurr = topEvent.year === selectedYear;
+        if (
+          (isCurr && !topIsCurr) ||
+          (isCurr === topIsCurr && (evt.significance || 5) > (topEvent.significance || 5))
+        ) {
           topEvent = evt;
         }
       }
@@ -329,6 +336,7 @@ function computePinClusters(events, zoom, selectedEventId) {
         count: remaining.length,
         topCategory: topEvent.category || 'politics',
         topTitle: topEvent.title,
+        hasCurrentYear,
         eventIds: remaining.map((e) => e.id),
       });
     }
@@ -340,22 +348,23 @@ function computePinClusters(events, zoom, selectedEventId) {
 /**
  * Pure React content rendered inside a MapLibre Marker DOM root.
  */
-function EventPinContent({ event, isSelected, onSelect, onHoverChange }) {
+function EventPinContent({ event, isSelected, isCurrentYear, onSelect, onHoverChange }) {
   const Icon = CATEGORY_ICON_MAP[event.category] || Compass;
   const isMajor = (event.significance || 0) >= 9;
   const yearLabel = event.dateDisplay || formatYearAD(event.year);
+  const temporalClass = isCurrentYear ? ' is-current-year' : ' is-past-window';
 
   return (
     <div
-      className={`codex-pin-wrapper${isSelected ? ' is-selected' : ''}`}
+      className={`codex-pin-wrapper${isSelected ? ' is-selected' : ''}${temporalClass}`}
       onMouseEnter={() => onHoverChange?.([event.id])}
       onMouseLeave={() => onHoverChange?.([])}
     >
       <button
         type="button"
-        className={`vfx-burst-pin${isMajor ? ' is-major' : ''}${isSelected ? ' is-selected' : ''}`}
+        className={`vfx-burst-pin${isMajor ? ' is-major' : ''}${isSelected ? ' is-selected' : ''}${temporalClass}`}
         data-category={event.category}
-        aria-label={`${yearLabel} — ${event.title}`}
+        aria-label={`${yearLabel} — ${event.title}${isCurrentYear ? ' (Current year)' : ''}`}
         onClick={(e) => {
           e.stopPropagation();
           onSelect(event);
@@ -374,21 +383,30 @@ function EventPinContent({ event, isSelected, onSelect, onHoverChange }) {
 /**
  * Pure React content rendered inside a MapLibre Cluster Marker DOM root.
  */
-function ClusterBadgeContent({ count, topCategory, topTitle, eventIds, onZoomCluster, onHoverChange }) {
+function ClusterBadgeContent({
+  count,
+  topCategory,
+  topTitle,
+  hasCurrentYear,
+  eventIds,
+  onZoomCluster,
+  onHoverChange,
+}) {
   const catMeta = CATEGORY_MAP[topCategory];
   const bgColor = catMeta?.color || '#F2A900';
   const textColor =
     topCategory === 'politics' || !catMeta ? '#14110F' : '#FFFDF8';
+  const temporalClass = hasCurrentYear ? ' is-current-year' : ' is-past-window';
 
   return (
     <div
-      className="codex-pin-wrapper"
+      className={`codex-pin-wrapper${temporalClass}`}
       onMouseEnter={() => onHoverChange?.(eventIds || [])}
       onMouseLeave={() => onHoverChange?.([])}
     >
       <button
         type="button"
-        className="vfx-cluster-badge"
+        className={`vfx-cluster-badge${temporalClass}`}
         style={{ backgroundColor: bgColor, color: textColor }}
         aria-label={`Cluster of ${count} historical events near ${topTitle}. Click to zoom in.`}
         onClick={(e) => {
@@ -1298,10 +1316,10 @@ export default function MapCanvas({
     };
   }, [mapReady, activeSnapshot]);
 
-  // Compute spatial clusters / individual pins for the active 100-year event window
+  // Compute spatial clusters / individual pins for the active event window
   const clusteredItems = useMemo(
-    () => computePinClusters(events, zoomLevel, selectedEvent?.id || null),
-    [events, zoomLevel, selectedEvent?.id]
+    () => computePinClusters(events, zoomLevel, selectedEvent?.id || null, selectedYear),
+    [events, zoomLevel, selectedEvent?.id, selectedYear]
   );
 
   // Render MapLibre DOM Markers for event pins and clusters
@@ -1323,6 +1341,16 @@ export default function MapCanvas({
     for (const item of clusteredItems) {
       const el = document.createElement('div');
       const root = createRoot(el);
+      const isCurrentYearMarker =
+        item.type === 'pin'
+          ? item.event.year === selectedYear
+          : Boolean(item.hasCurrentYear);
+
+      if (isCurrentYearMarker) {
+        el.classList.add('is-current-year-marker');
+      } else {
+        el.classList.add('is-past-window-marker');
+      }
 
       if (item.type === 'pin') {
         const isSelected = selectedEvent?.id === item.event.id;
@@ -1330,6 +1358,7 @@ export default function MapCanvas({
           <EventPinContent
             event={item.event}
             isSelected={isSelected}
+            isCurrentYear={isCurrentYearMarker}
             onSelect={(evt) => onSelectEventRef.current?.(evt)}
             onHoverChange={(ids) => onHighlightEventsRef.current?.(ids, 'map')}
           />
@@ -1340,6 +1369,7 @@ export default function MapCanvas({
             count={item.count}
             topCategory={item.topCategory}
             topTitle={item.topTitle}
+            hasCurrentYear={Boolean(item.hasCurrentYear)}
             eventIds={item.eventIds}
             onHoverChange={(ids) => onHighlightEventsRef.current?.(ids, 'map')}
             onZoomCluster={() => {
@@ -1377,7 +1407,7 @@ export default function MapCanvas({
         entry.marker.remove();
       }
     };
-  }, [mapReady, clusteredItems, selectedEvent?.id]);
+  }, [mapReady, clusteredItems, selectedEvent?.id, selectedYear]);
 
   // Zero-flicker spotlight sync between Era Ledger and Map Markers (works for pins & clusters)
   useEffect(() => {

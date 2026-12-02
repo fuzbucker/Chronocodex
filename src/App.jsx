@@ -476,6 +476,7 @@ export default function App() {
                 const cat = CATEGORY_MAP[evt.category] || CATEGORIES[0];
                 const isHighlighted = activeHighlightIds.includes(evt.id);
                 const isPinned = pinnedHighlightId === evt.id;
+                const isCurrentYear = evt.year === selectedYear;
                 return (
                   <div
                     key={evt.id}
@@ -484,8 +485,8 @@ export default function App() {
                       else ledgerItemRefs.current.delete(evt.id);
                     }}
                     className={`ledger-item-row ${isHighlighted ? 'is-highlighted' : ''} ${
-                      selectedEvent?.id === evt.id ? 'is-selected' : ''
-                    }`}
+                      isCurrentYear ? 'is-current-year' : 'is-past-window'
+                    } ${selectedEvent?.id === evt.id ? 'is-selected' : ''}`}
                     onMouseEnter={() => handleHighlightEvents([evt.id], 'ledger')}
                     onMouseLeave={() => handleHighlightEvents([], 'ledger')}
                   >
@@ -497,7 +498,7 @@ export default function App() {
                       onBlur={() => handleHighlightEvents([], 'ledger')}
                     >
                       <span
-                        className="ledger-item-year"
+                        className={`ledger-item-year ${isCurrentYear ? 'is-current-year' : 'is-past-window'}`}
                         style={{
                           backgroundColor: cat.color,
                           color: evt.category === 'politics' ? '#14110F' : '#FFFDF8',
@@ -508,6 +509,9 @@ export default function App() {
                       <div className="ledger-item-body">
                         <div className="ledger-item-title">
                           {evt.title}
+                          {isCurrentYear && (
+                            <span className="ledger-item-now-pill">THIS YEAR</span>
+                          )}
                           {isHighlighted && (
                             <span className="ledger-item-beacon">ON MAP</span>
                           )}
