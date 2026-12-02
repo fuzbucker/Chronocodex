@@ -173,6 +173,27 @@
   box-shadow: 0 0 0 2px #7CE3FF, 4px 4px 0px var(--ink-black);
 }
 
+.comic-btn.top-hud__atlas-btn {
+  gap: 5px;
+  background-color: var(--bg-parchment-light);
+  color: var(--ink-black);
+  white-space: nowrap;
+}
+
+.comic-btn.top-hud__atlas-btn.is-mode-terrain,
+.comic-btn.top-hud__atlas-btn.is-mode-terrain:hover:not(:disabled) {
+  background-color: #256B45;
+  color: #FFFDF8;
+  box-shadow: 0 0 0 2px #A4E4B4, 4px 4px 0px var(--ink-black);
+}
+
+.comic-btn.top-hud__atlas-btn.is-mode-satellite,
+.comic-btn.top-hud__atlas-btn.is-mode-satellite:hover:not(:disabled) {
+  background-color: #1D3557;
+  color: #FFE082;
+  box-shadow: 0 0 0 2px #F2A900, 4px 4px 0px var(--ink-black);
+}
+
 .top-hud__ledger-count {
   display: inline-flex;
   align-items: center;
@@ -931,7 +952,8 @@
   }
 
   .top-hud__ledger-desktop,
-  .top-hud__xray-desktop {
+  .top-hud__xray-desktop,
+  .top-hud__atlas-desktop {
     display: none !important;
   }
 

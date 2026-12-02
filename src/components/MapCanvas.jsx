@@ -20,6 +20,17 @@ import '../styles/map-canvas.css';
 const borderGeoCache = new Map();
 const labelGeoCache = new Map();
 const cityGeoCache = new Map();
+const riverGeoCache = new Map();
+
+function getAtlasFillOpacities(mode) {
+  if (mode === 'satellite') {
+    return { base: 0.36, hover: 0.62, uncharted: 0.0, coast: 0.35 };
+  }
+  if (mode === 'terrain') {
+    return { base: 0.44, hover: 0.68, uncharted: 0.14, coast: 0.55 };
+  }
+  return { base: 0.78, hover: 0.93, uncharted: 0.94, coast: 0.85 };
+}
 
 const XRAY_LAYER_IDS = [
   'xray-borders-hit',
@@ -402,6 +413,7 @@ export default function MapCanvas({
   onSelectEvent,
   flyToTarget,
   isXrayActive = false,
+  atlasMode = 'parchment',
   highlightedEventIds = [],
   onHighlightEvents,
   onSelectPolity,
@@ -411,10 +423,16 @@ export default function MapCanvas({
   const markersRef = useRef([]);
   const hoveredPolityRef = useRef('');
   const xrayDataLoadedRef = useRef(false);
+  const riversLoadedRef = useRef(false);
   const isXrayActiveRef = useRef(isXrayActive);
   useEffect(() => {
     isXrayActiveRef.current = isXrayActive;
   }, [isXrayActive]);
+
+  const atlasModeRef = useRef(atlasMode);
+  useEffect(() => {
+    atlasModeRef.current = atlasMode;
+  }, [atlasMode]);
 
   const onSelectEventRef = useRef(onSelectEvent);
   useEffect(() => {
@@ -463,6 +481,48 @@ export default function MapCanvas({
     map.touchZoomRotate.disableRotation();
 
     const handleLoad = () => {
+      // 0. Geographic Underlays (Esri Physical Topography & World Satellite Imagery)
+      map.addSource('esri-terrain', {
+        type: 'raster',
+        tiles: [
+          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}',
+        ],
+        tileSize: 256,
+        maxzoom: 8,
+      });
+
+      map.addLayer({
+        id: 'underlay-terrain',
+        type: 'raster',
+        source: 'esri-terrain',
+        layout: { visibility: 'none' },
+        paint: {
+          'raster-opacity': 0.96,
+          'raster-saturation': -0.14,
+          'raster-contrast': 0.08,
+        },
+      });
+
+      map.addSource('esri-satellite', {
+        type: 'raster',
+        tiles: [
+          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        ],
+        tileSize: 256,
+        maxzoom: 17,
+      });
+
+      map.addLayer({
+        id: 'underlay-satellite',
+        type: 'raster',
+        source: 'esri-satellite',
+        layout: { visibility: 'none' },
+        paint: {
+          'raster-opacity': 0.96,
+          'raster-saturation': -0.08,
+        },
+      });
+
       // 1. Da Vinci Cartographic Graticules & Rhumb Lines
       map.addSource('graticules', {
         type: 'geojson',
@@ -584,6 +644,66 @@ export default function MapCanvas({
             EMPIRE_PALETTE[0],
           ],
           'fill-opacity': 0.78,
+        },
+      });
+
+      // 2b. Major World Rivers Overlay (visible in Terrain & Satellite modes)
+      map.addSource('world-rivers', {
+        type: 'geojson',
+        data: EMPTY_FC,
+      });
+
+      map.addLayer({
+        id: 'world-rivers-line',
+        type: 'line',
+        source: 'world-rivers',
+        layout: {
+          visibility: 'none',
+          'line-join': 'round',
+          'line-cap': 'round',
+        },
+        paint: {
+          'line-color': '#1D6CA6',
+          'line-width': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            1.5,
+            ['case', ['<=', ['get', 'rank'], 2], 1.15, 0.55],
+            6,
+            ['case', ['<=', ['get', 'rank'], 2], 2.5, 1.4],
+          ],
+          'line-opacity': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            1.5,
+            ['case', ['<=', ['get', 'rank'], 3], 0.72, 0.2],
+            3.5,
+            0.84,
+          ],
+        },
+      });
+
+      map.addLayer({
+        id: 'world-rivers-labels',
+        type: 'symbol',
+        source: 'world-rivers',
+        minzoom: 3.4,
+        layout: {
+          visibility: 'none',
+          'symbol-placement': 'line',
+          'text-field': ['get', 'name'],
+          'text-font': ['Open Sans Semibold'],
+          'text-size': ['interpolate', ['linear'], ['zoom'], 3.4, 9.5, 7, 12],
+          'text-letter-spacing': 0.08,
+          'text-max-angle': 30,
+          'text-padding': 10,
+        },
+        paint: {
+          'text-color': '#0E4B78',
+          'text-halo-color': 'rgba(248, 240, 223, 0.9)',
+          'text-halo-width': 1.6,
         },
       });
 
@@ -888,12 +1008,13 @@ export default function MapCanvas({
       if (hoveredPolityRef.current !== cacheKey) {
         hoveredPolityRef.current = cacheKey;
         if (map.getLayer('polities-fill')) {
+          const op = getAtlasFillOpacities(atlasModeRef.current);
           map.setPaintProperty(
             'polities-fill',
             'fill-opacity',
             histProps?.name
-              ? ['case', ['==', ['get', 'name'], histProps.name], 0.93, 0.78]
-              : 0.78
+              ? ['case', ['==', ['get', 'name'], histProps.name], op.hover, op.base]
+              : op.base
           );
         }
         setHoveredPolity(polityObj);
@@ -907,7 +1028,8 @@ export default function MapCanvas({
         if (hoveredPolityRef.current) {
           hoveredPolityRef.current = '';
           if (map.getLayer('polities-fill')) {
-            map.setPaintProperty('polities-fill', 'fill-opacity', 0.78);
+            const op = getAtlasFillOpacities(atlasModeRef.current);
+            map.setPaintProperty('polities-fill', 'fill-opacity', op.base);
           }
           setHoveredPolity(null);
         }
@@ -919,7 +1041,8 @@ export default function MapCanvas({
       if (hoveredPolityRef.current) {
         hoveredPolityRef.current = '';
         if (map.getLayer('polities-fill')) {
-          map.setPaintProperty('polities-fill', 'fill-opacity', 0.78);
+          const op = getAtlasFillOpacities(atlasModeRef.current);
+          map.setPaintProperty('polities-fill', 'fill-opacity', op.base);
         }
         setHoveredPolity(null);
       }
@@ -966,9 +1089,92 @@ export default function MapCanvas({
       map.remove();
       mapRef.current = null;
       xrayDataLoadedRef.current = false;
+      riversLoadedRef.current = false;
       setMapReady(false);
     };
   }, [graticulesGeoJSON]);
+
+  // Sync Geographic Underlay mode (Parchment / Physical Terrain & Rivers / Satellite Imagery)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map) {
+      return undefined;
+    }
+
+    let cancelled = false;
+    const isTerrain = atlasMode === 'terrain';
+    const isSatellite = atlasMode === 'satellite';
+    const showRivers = isTerrain || isSatellite;
+    const op = getAtlasFillOpacities(atlasMode);
+
+    if (map.getLayer('underlay-terrain')) {
+      map.setLayoutProperty('underlay-terrain', 'visibility', isTerrain ? 'visible' : 'none');
+    }
+    if (map.getLayer('underlay-satellite')) {
+      map.setLayoutProperty('underlay-satellite', 'visibility', isSatellite ? 'visible' : 'none');
+    }
+    if (map.getLayer('landmass-uncharted-fill')) {
+      map.setPaintProperty('landmass-uncharted-fill', 'fill-opacity', op.uncharted);
+    }
+    if (map.getLayer('landmass-uncharted-coast')) {
+      map.setPaintProperty('landmass-uncharted-coast', 'line-opacity', op.coast);
+    }
+    if (map.getLayer('polities-fill')) {
+      map.setPaintProperty('polities-fill', 'fill-opacity', op.base);
+    }
+    if (map.getLayer('polities-cel-highlight')) {
+      map.setPaintProperty(
+        'polities-cel-highlight',
+        'line-opacity',
+        isSatellite ? 0.68 : isTerrain ? 0.52 : 0.42
+      );
+    }
+
+    const setRiversVisibility = (v) => {
+      if (map.getLayer('world-rivers-line')) {
+        map.setLayoutProperty('world-rivers-line', 'visibility', v);
+        map.setPaintProperty(
+          'world-rivers-line',
+          'line-color',
+          isSatellite ? '#63DCFF' : '#1D6CA6'
+        );
+      }
+      if (map.getLayer('world-rivers-labels')) {
+        map.setLayoutProperty('world-rivers-labels', 'visibility', v);
+        map.setPaintProperty(
+          'world-rivers-labels',
+          'text-color',
+          isSatellite ? '#0A2540' : '#0E4B78'
+        );
+      }
+    };
+
+    if (!showRivers) {
+      setRiversVisibility('none');
+      return undefined;
+    }
+
+    if (riversLoadedRef.current) {
+      setRiversVisibility('visible');
+      return undefined;
+    }
+
+    (async () => {
+      try {
+        const riversData = await fetchCachedGeoJSON('/data/world_rivers.geojson', riverGeoCache);
+        if (cancelled || !mapRef.current) return;
+        map.getSource('world-rivers')?.setData(riversData);
+        riversLoadedRef.current = true;
+        setRiversVisibility('visible');
+      } catch (err) {
+        console.error('[MapCanvas] Failed to load world rivers overlay:', err);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [mapReady, atlasMode]);
 
   // Toggle Modern X-Ray overlay visibility & lazily load modern borders + cities once
   useEffect(() => {
@@ -1069,7 +1275,11 @@ export default function MapCanvas({
           hoveredPolityRef.current = '';
           setHoveredPolity(null);
           if (map.getLayer('polities-fill')) {
-            map.setPaintProperty('polities-fill', 'fill-opacity', 0.78);
+            map.setPaintProperty(
+              'polities-fill',
+              'fill-opacity',
+              getAtlasFillOpacities(atlasModeRef.current).base
+            );
           }
         }
       } catch (err) {

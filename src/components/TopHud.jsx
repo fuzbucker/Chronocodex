@@ -11,6 +11,8 @@ import {
   Zap,
   Filter,
   Eye,
+  Mountain,
+  Satellite,
   ScrollText,
   ChevronDown,
   ChevronUp,
@@ -69,6 +71,8 @@ export default function TopHud({
   onSurpriseMe,
   isXrayActive,
   onToggleXray,
+  atlasMode = 'parchment',
+  onCycleAtlasMode,
   isLedgerOpen,
   onToggleLedger,
 }) {
@@ -141,6 +145,30 @@ export default function TopHud({
             )}
           </button>
 
+          {onCycleAtlasMode && (
+            <button
+              type="button"
+              id="chronocodex-terrain-toggle-mobile"
+              className={`comic-btn comic-btn-sm top-hud__atlas-btn is-mode-${atlasMode}`}
+              onClick={onCycleAtlasMode}
+              title="Cycle map underlay: Parchment → Terrain & Rivers → Satellite"
+              aria-label={`Map underlay mode: ${atlasMode}. Tap to switch.`}
+            >
+              {atlasMode === 'satellite' ? (
+                <Satellite size={13} strokeWidth={2.4} aria-hidden="true" />
+              ) : (
+                <Mountain size={13} strokeWidth={2.4} aria-hidden="true" />
+              )}
+              <span>
+                {atlasMode === 'terrain'
+                  ? 'TERRAIN'
+                  : atlasMode === 'satellite'
+                    ? 'SAT'
+                    : 'MAP'}
+              </span>
+            </button>
+          )}
+
           {onToggleXray && (
             <button
               type="button"
@@ -162,7 +190,7 @@ export default function TopHud({
               className={`comic-btn comic-btn-sm top-hud__ledger-btn ${isLedgerOpen ? 'is-open' : ''}`}
               onClick={onToggleLedger}
               aria-expanded={Boolean(isLedgerOpen)}
-              title="Browse chronological list of events in the current 100-year window"
+              title="Browse chronological list of events in the current window"
             >
               <ScrollText size={13} strokeWidth={2.4} aria-hidden="true" />
               <span>LEDGER</span>
@@ -210,7 +238,7 @@ export default function TopHud({
         </nav>
       </div>
 
-      {/* Right: Search, Modern X-Ray, Desktop Era Ledger & Time Roulette */}
+      {/* Right: Search, Terrain/Satellite Underlay, Modern X-Ray, Desktop Era Ledger & Time Roulette */}
       <div className="top-hud__actions">
         <div className="top-hud__search-box">
           <Search
@@ -241,6 +269,29 @@ export default function TopHud({
           )}
         </div>
 
+        {onCycleAtlasMode && (
+          <button
+            type="button"
+            id="chronocodex-terrain-toggle"
+            className={`comic-btn top-hud__atlas-btn top-hud__atlas-desktop is-mode-${atlasMode}`}
+            onClick={onCycleAtlasMode}
+            title="Cycle geographic underlay: Parchment → Terrain & Rivers → Satellite (Shortcut: T)"
+          >
+            {atlasMode === 'satellite' ? (
+              <Satellite size={15} strokeWidth={2.4} aria-hidden="true" />
+            ) : (
+              <Mountain size={15} strokeWidth={2.4} aria-hidden="true" />
+            )}
+            <span>
+              {atlasMode === 'terrain'
+                ? 'TERRAIN'
+                : atlasMode === 'satellite'
+                  ? 'SATELLITE'
+                  : 'TERRAIN'}
+            </span>
+          </button>
+        )}
+
         {onToggleXray && (
           <button
             type="button"
@@ -251,7 +302,7 @@ export default function TopHud({
             title="Overlay modern world borders & major cities (Shortcut: X)"
           >
             <Eye size={15} strokeWidth={2.5} aria-hidden="true" />
-            <span>MODERN X-RAY</span>
+            <span>X-RAY</span>
           </button>
         )}
 

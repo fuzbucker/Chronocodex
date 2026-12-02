@@ -58,11 +58,18 @@ export default function App() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLedgerOpen, setIsLedgerOpen] = useState(false);
   const [isXrayActive, setIsXrayActive] = useState(false);
+  const [atlasMode, setAtlasMode] = useState('parchment');
   const [hoverHighlightIds, setHoverHighlightIds] = useState([]);
   const [pinnedHighlightId, setPinnedHighlightId] = useState(null);
 
   const lastRouletteIdRef = useRef(null);
   const ledgerItemRefs = useRef(new Map());
+
+  const cycleAtlasMode = useCallback(() => {
+    setAtlasMode((prev) =>
+      prev === 'parchment' ? 'terrain' : prev === 'terrain' ? 'satellite' : 'parchment'
+    );
+  }, []);
 
   // Load borders manifest and historical events archive on mount
   useEffect(() => {
@@ -119,7 +126,7 @@ export default function App() {
     window.history.replaceState(null, '', url.toString());
   }, [selectedYear, windowSpan]);
 
-  // Keyboard shortcut: press 'X' (outside text inputs) to toggle Modern X-Ray overlay
+  // Keyboard shortcuts: 'X' toggles Modern X-Ray, 'T' cycles Parchment -> Terrain -> Satellite
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -129,11 +136,13 @@ export default function App() {
       }
       if (e.key === 'x' || e.key === 'X') {
         setIsXrayActive((prev) => !prev);
+      } else if (e.key === 't' || e.key === 'T') {
+        cycleAtlasMode();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [cycleAtlasMode]);
 
   // Auto time-lapse playback loop
   useEffect(() => {
@@ -403,6 +412,8 @@ export default function App() {
         onSurpriseMe={handleSurpriseMe}
         isXrayActive={isXrayActive}
         onToggleXray={() => setIsXrayActive((prev) => !prev)}
+        atlasMode={atlasMode}
+        onCycleAtlasMode={cycleAtlasMode}
         isLedgerOpen={!selectedEvent && !selectedPolity && isLedgerOpen}
         onToggleLedger={() => {
           setSelectedEvent(null);
@@ -425,6 +436,7 @@ export default function App() {
         onSelectEvent={handleSelectEvent}
         flyToTarget={flyToTarget}
         isXrayActive={isXrayActive}
+        atlasMode={atlasMode}
         highlightedEventIds={activeHighlightIds}
         onHighlightEvents={handleHighlightEvents}
         onSelectPolity={handleSelectPolity}
