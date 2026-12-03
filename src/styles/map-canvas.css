@@ -58,7 +58,10 @@
   bottom: calc(100% + 10px);
   left: 50%;
   transform: translateX(-50%) translateY(4px);
-  padding: 5px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
   background-color: var(--bg-parchment-light);
   color: var(--ink-black);
   border: var(--border-ink-sm);
@@ -69,9 +72,7 @@
   font-weight: 700;
   line-height: 1.25;
   white-space: nowrap;
-  max-width: 260px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  max-width: 320px;
   pointer-events: none;
   opacity: 0;
   transition: opacity 120ms ease, transform 120ms var(--ease-snap);
@@ -92,9 +93,32 @@
 }
 
 .codex-pin-tooltip-year {
+  flex-shrink: 0;
   font-family: var(--font-codex);
   color: var(--vfx-crimson);
-  margin-right: 4px;
+}
+
+.codex-pin-tooltip-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.codex-pin-tooltip-sig {
+  flex-shrink: 0;
+  padding: 1px 5px;
+  background-color: var(--bg-parchment-deep);
+  color: var(--ink-black);
+  border: 1.5px solid var(--ink-black);
+  border-radius: 2px;
+  font-family: var(--font-ui);
+  font-size: 0.66rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.codex-pin-tooltip-sig.is-major {
+  background-color: var(--vfx-gold);
+  color: var(--ink-black);
 }
 
 .codex-pin-wrapper:hover .codex-pin-tooltip,

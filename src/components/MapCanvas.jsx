@@ -336,6 +336,7 @@ function computePinClusters(events, zoom, selectedEventId, selectedYear) {
         count: remaining.length,
         topCategory: topEvent.category || 'politics',
         topTitle: topEvent.title,
+        topSignificance: topEvent.significance || 5,
         hasCurrentYear,
         eventIds: remaining.map((e) => e.id),
       });
@@ -350,7 +351,8 @@ function computePinClusters(events, zoom, selectedEventId, selectedYear) {
  */
 function EventPinContent({ event, isSelected, isCurrentYear, onSelect, onHoverChange }) {
   const Icon = CATEGORY_ICON_MAP[event.category] || Compass;
-  const isMajor = (event.significance || 0) >= 9;
+  const sig = Math.max(1, Math.min(10, Number(event.significance) || 5));
+  const isMajor = sig >= 9;
   const yearLabel = event.dateDisplay || formatYearAD(event.year);
   const temporalClass = isCurrentYear ? ' is-current-year' : ' is-past-window';
 
@@ -364,7 +366,7 @@ function EventPinContent({ event, isSelected, isCurrentYear, onSelect, onHoverCh
         type="button"
         className={`vfx-burst-pin${isMajor ? ' is-major' : ''}${isSelected ? ' is-selected' : ''}${temporalClass}`}
         data-category={event.category}
-        aria-label={`${yearLabel} — ${event.title}${isCurrentYear ? ' (Current year)' : ''}`}
+        aria-label={`${yearLabel} — ${event.title} (Significance ${sig}/10)${isCurrentYear ? ' — Current year' : ''}`}
         onClick={(e) => {
           e.stopPropagation();
           onSelect(event);
@@ -374,7 +376,10 @@ function EventPinContent({ event, isSelected, isCurrentYear, onSelect, onHoverCh
       </button>
       <div className="codex-pin-tooltip" role="tooltip">
         <span className="codex-pin-tooltip-year">{yearLabel}</span>
-        <span>— {event.title}</span>
+        <span className="codex-pin-tooltip-title">— {event.title}</span>
+        <span className={`codex-pin-tooltip-sig${isMajor ? ' is-major' : ''}`}>
+          ★ {sig}/10
+        </span>
       </div>
     </div>
   );
@@ -387,6 +392,7 @@ function ClusterBadgeContent({
   count,
   topCategory,
   topTitle,
+  topSignificance,
   hasCurrentYear,
   eventIds,
   onZoomCluster,
@@ -397,6 +403,7 @@ function ClusterBadgeContent({
   const textColor =
     topCategory === 'politics' || !catMeta ? '#14110F' : '#FFFDF8';
   const temporalClass = hasCurrentYear ? ' is-current-year' : ' is-past-window';
+  const sig = Math.max(1, Math.min(10, Number(topSignificance) || 5));
 
   return (
     <div
@@ -408,7 +415,7 @@ function ClusterBadgeContent({
         type="button"
         className={`vfx-cluster-badge${temporalClass}`}
         style={{ backgroundColor: bgColor, color: textColor }}
-        aria-label={`Cluster of ${count} historical events near ${topTitle}. Click to zoom in.`}
+        aria-label={`Cluster of ${count} historical events near ${topTitle} (Top significance ${sig}/10). Click to zoom in.`}
         onClick={(e) => {
           e.stopPropagation();
           onZoomCluster();
@@ -417,7 +424,12 @@ function ClusterBadgeContent({
         {count}
       </button>
       <div className="codex-pin-tooltip" role="tooltip">
-        <span>{count} events (e.g. {topTitle}) — Click to zoom</span>
+        <span className="codex-pin-tooltip-title">
+          {count} events (e.g. {topTitle})
+        </span>
+        <span className={`codex-pin-tooltip-sig${sig >= 9 ? ' is-major' : ''}`}>
+          ★ Top {sig}/10
+        </span>
       </div>
     </div>
   );
@@ -1369,6 +1381,7 @@ export default function MapCanvas({
             count={item.count}
             topCategory={item.topCategory}
             topTitle={item.topTitle}
+            topSignificance={item.topSignificance}
             hasCurrentYear={Boolean(item.hasCurrentYear)}
             eventIds={item.eventIds}
             onHoverChange={(ids) => onHighlightEventsRef.current?.(ids, 'map')}
